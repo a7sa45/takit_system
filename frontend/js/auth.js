@@ -1,9 +1,7 @@
 // أدوات تسجيل الدخول/الجلسة + الشريط العلوي المشترك بين الصفحات
 
 const NAV_LINKS = [
-  { href: "dashboard.html", label: "لوحة التحكم", key: "dashboard" },
-  { href: "new-ticket.html", label: "تكت جديد", key: "new-ticket" },
-  { href: "search.html", label: "بحث", key: "search" },
+  { href: "dashboard.html", label: "الرئيسية", key: "dashboard" },
   { href: "export.html", label: "تصدير Excel", key: "export" },
 ];
 
