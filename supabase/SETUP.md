@@ -50,5 +50,10 @@ const SUPABASE_ANON_KEY = "eyJ...";
 ## 6. تعديل الـ SLA (مدة اعتبار التكت متأخر)
 افتراضياً 24 ساعة. لتغييرها لاحقاً: **Table Editor → config** → عدّل قيمة `sla_hours` مباشرة، يطبّق فوراً على لوحة التحكم بدون أي تعديل كود.
 
-## 7. رفع الفرونت اند
-مجلد `frontend/` بالكامل ملفات ستاتيك (HTML/CSS/JS) — ارفعه كما هو على أي استضافة تدعم ملفات ستاتيك (لا يحتاج Node.js ولا أي إعداد سيرفر).
+## 7. رفع الفرونت اند على Netlify
+المشروع فيه ملف `netlify.toml` بجذر الريبو يحدد مجلد `frontend/` كمجلد النشر تلقائياً، فما تحتاج تعبئة أي إعدادات يدوياً:
+
+1. من Netlify: **Add new site → Import an existing project → GitHub** واختر ريبو `takit_system`.
+2. Netlify بيكتشف `netlify.toml` تلقائياً ويعبّي **Publish directory** بـ `frontend` و**Build command** فاضي (لا يوجد build step). اضغط **Deploy**.
+3. بعد ما ينشر، الرابط اللي يطلع لك هو رابط الموقع النهائي — وزّعه على الموظفين الستة.
+4. أي تعديل يُدفع على فرع `main` في GitHub، Netlify يعيد النشر تلقائياً (Continuous Deployment).
