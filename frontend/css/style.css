@@ -89,6 +89,26 @@ header.app-header .user-box button:hover {
   background: #f3f4f6;
 }
 
+@media (max-width: 640px) {
+  header.app-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 16px;
+  }
+
+  header.app-header .brand {
+    text-align: center;
+  }
+
+  header.app-header nav {
+    justify-content: center;
+  }
+
+  header.app-header .user-box {
+    justify-content: space-between;
+  }
+}
+
 main {
   max-width: 1100px;
   margin: 24px auto;
@@ -107,6 +127,21 @@ main {
   border-radius: var(--radius);
   padding: 20px;
   margin-bottom: 20px;
+}
+
+@media (max-width: 480px) {
+  main {
+    margin: 16px auto;
+    padding: 0 10px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .page-title {
+    font-size: 18px;
+  }
 }
 
 /* ===== نماذج ===== */
@@ -130,7 +165,8 @@ textarea {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 14px;
+  /* 16px يمنع تكبير الصفحة تلقائياً عند التركيز على الحقل في iOS Safari */
+  font-size: 16px;
   font-family: inherit;
   background: var(--surface);
   color: var(--text);
@@ -231,6 +267,16 @@ button.btn:disabled {
   color: var(--primary-dark);
 }
 
+@media (max-width: 400px) {
+  .login-wrap {
+    padding: 16px;
+  }
+
+  .login-box {
+    padding: 20px;
+  }
+}
+
 /* ===== جدول التذاكر ===== */
 table.tickets-table {
   width: 100%;
@@ -254,6 +300,50 @@ table.tickets-table th {
 table.tickets-table tbody tr:hover {
   background: #f8fafc;
   cursor: pointer;
+}
+
+/* تحت 720px: كل صف يتحول لبطاقة بدل عمود جدول أفقي يطفح عن الشاشة */
+@media (max-width: 720px) {
+  table.tickets-table thead {
+    display: none;
+  }
+
+  table.tickets-table,
+  table.tickets-table tbody,
+  table.tickets-table tr,
+  table.tickets-table td {
+    display: block;
+    width: 100%;
+  }
+
+  table.tickets-table tr {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+
+  table.tickets-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--bg);
+    text-align: left;
+  }
+
+  table.tickets-table td:last-child {
+    border-bottom: none;
+  }
+
+  table.tickets-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
 }
 
 .badge {
@@ -313,6 +403,12 @@ table.tickets-table tbody tr:hover {
 @media (max-width: 720px) {
   .ticket-meta {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .ticket-meta {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -397,6 +493,22 @@ table.tickets-table tbody tr:hover {
   white-space: nowrap;
 }
 
+@media (max-width: 480px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar .search-field {
+    min-width: 0;
+  }
+
+  .toolbar .btn {
+    width: 100%;
+    text-align: center;
+  }
+}
+
 /* ===== نوافذ منبثقة (Modals) ===== */
 .modal-overlay {
   display: none;
@@ -421,6 +533,25 @@ table.tickets-table tbody tr:hover {
   width: 100%;
   max-width: 640px;
   position: relative;
+}
+
+@media (max-width: 480px) {
+  .modal-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .modal-box {
+    max-width: none;
+    min-height: 100%;
+    border-radius: 0;
+    padding: 18px;
+  }
+
+  .modal-close {
+    left: 12px;
+    top: 12px;
+  }
 }
 
 .modal-box .modal-title {

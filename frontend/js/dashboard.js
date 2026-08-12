@@ -58,18 +58,19 @@
     emptyMsg.style.display = "none";
     tbody.innerHTML = tickets
       .map((t) => {
+        const ageLabel = searchMode ? "تاريخ الفتح" : "مضى عليها";
         const ageCell = searchMode
           ? `<span class="badge ${statusBadgeClass(t.status)}">${formatDateTime(t.created_at)}</span>`
           : `<span class="badge ${slaBadgeClass(t.created_at, slaHours)}">${formatAge(t.created_at)} - ${slaBadgeLabel(t.created_at, slaHours)}</span>`;
         return `
           <tr data-id="${t.id}">
-            <td>#${formatTicketNumber(t.ticket_number)}</td>
-            <td>${escapeHtml(t.order_number)}</td>
-            <td>${escapeHtml(t.platform)}</td>
-            <td>${escapeHtml(t.customer_name)}</td>
-            <td>${escapeHtml(requestTypeLabel(t))}</td>
-            <td><span class="badge ${statusBadgeClass(t.status)}">${t.status}</span></td>
-            <td>${ageCell}</td>
+            <td data-label="رقم التكت">#${formatTicketNumber(t.ticket_number)}</td>
+            <td data-label="رقم الطلب">${escapeHtml(t.order_number)}</td>
+            <td data-label="المنصة">${escapeHtml(t.platform)}</td>
+            <td data-label="العميل">${escapeHtml(t.customer_name)}</td>
+            <td data-label="نوع الطلب">${escapeHtml(requestTypeLabel(t))}</td>
+            <td data-label="الحالة"><span class="badge ${statusBadgeClass(t.status)}">${t.status}</span></td>
+            <td data-label="${ageLabel}">${ageCell}</td>
           </tr>
         `;
       })
