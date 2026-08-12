@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تكت جديد - نظام تذاكر وصيه</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header" id="app-header"></header>
+
+  <main>
+    <div class="page-title">فتح تكت جديد</div>
+
+    <div class="card">
+      <form id="ticket-form">
+        <div class="row">
+          <div class="field">
+            <label for="order-number">رقم الطلب</label>
+            <input type="text" id="order-number" required />
+          </div>
+          <div class="field">
+            <label for="platform">المنصة</label>
+            <select id="platform" required>
+              <option value="" disabled selected>اختر المنصة...</option>
+              <option value="سلة">سلة</option>
+              <option value="Shopify">Shopify</option>
+              <option value="Stripe">Stripe</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="customer-name">اسم العميل</label>
+            <input type="text" id="customer-name" required />
+          </div>
+          <div class="field">
+            <label for="contact-channel">وصل الطلب عن طريق</label>
+            <select id="contact-channel" required>
+              <option value="" disabled selected>اختر القناة...</option>
+              <option value="واتساب">واتساب</option>
+              <option value="اتصال">اتصال</option>
+              <option value="سوشيال ميديا">سوشيال ميديا</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="request-type">نوع الطلب</label>
+            <select id="request-type" required>
+              <option value="" disabled selected>اختر نوع الطلب...</option>
+              <option value="استرجاع">استرجاع</option>
+              <option value="إلغاء اشتراك">إلغاء اشتراك</option>
+              <option value="تعديل طلب">تعديل طلب</option>
+              <option value="تسريع توثيق">تسريع توثيق</option>
+              <option value="إعادة توثيق">إعادة توثيق</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div class="field" id="other-type-field" style="display:none">
+            <label for="request-type-other">وضّح نوع الطلب</label>
+            <input type="text" id="request-type-other" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="request-details">تفاصيل إضافية</label>
+          <textarea id="request-details" placeholder="أي تفاصيل تخص الطلب..."></textarea>
+        </div>
+
+        <button type="submit" class="btn" id="submit-btn">فتح التكت</button>
+        <div class="error-msg" id="form-error"></div>
+      </form>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/new-ticket.js"></script>
+</body>
+</html>

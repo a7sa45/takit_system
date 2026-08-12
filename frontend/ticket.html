@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تفاصيل التكت - نظام تذاكر وصيه</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header" id="app-header"></header>
+
+  <main>
+    <div class="page-title" id="ticket-title">تفاصيل التكت</div>
+    <div class="loading" id="loading-msg">جاري التحميل...</div>
+    <div class="empty-state" id="not-found-msg" style="display:none">لم يتم العثور على هذا التكت.</div>
+
+    <div id="ticket-content" style="display:none">
+      <div class="card">
+        <div class="ticket-meta">
+          <div class="item"><div class="k">الحالة</div><div class="v" id="m-status"></div></div>
+          <div class="item"><div class="k">رقم الطلب</div><div class="v" id="m-order"></div></div>
+          <div class="item"><div class="k">المنصة</div><div class="v" id="m-platform"></div></div>
+          <div class="item"><div class="k">اسم العميل</div><div class="v" id="m-customer"></div></div>
+          <div class="item"><div class="k">قناة التواصل</div><div class="v" id="m-channel"></div></div>
+          <div class="item"><div class="k">نوع الطلب</div><div class="v" id="m-type"></div></div>
+          <div class="item"><div class="k">فتحها</div><div class="v" id="m-createdby"></div></div>
+          <div class="item"><div class="k">تاريخ الفتح</div><div class="v" id="m-createdat"></div></div>
+          <div class="item"><div class="k">آخر تحديث</div><div class="v" id="m-updatedat"></div></div>
+        </div>
+        <div class="field" id="details-wrap" style="margin-top:12px">
+          <div class="k" style="font-size:12px;color:var(--muted);margin-bottom:4px">تفاصيل إضافية</div>
+          <div id="m-details"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="page-title" style="font-size:16px">سجل التحديثات</div>
+        <ul class="timeline" id="timeline-list"></ul>
+      </div>
+
+      <div class="card">
+        <div class="page-title" style="font-size:16px">إضافة تحديث</div>
+        <form id="update-form">
+          <div class="field">
+            <label for="update-note">ملاحظة</label>
+            <textarea id="update-note" placeholder="وين وصل تنفيذ الطلب..."></textarea>
+          </div>
+          <div class="field">
+            <label for="update-status">تغيير الحالة</label>
+            <select id="update-status">
+              <option value="">بدون تغيير</option>
+              <option value="قيد العمل">قيد العمل</option>
+              <option value="مغلق">مغلق</option>
+            </select>
+          </div>
+          <button type="submit" class="btn" id="update-submit-btn">إضافة التحديث</button>
+          <div class="error-msg" id="update-error"></div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/ticket.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>بحث - نظام تذاكر وصيه</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header" id="app-header"></header>
+
+  <main>
+    <div class="page-title">البحث في التذاكر</div>
+
+    <div class="card">
+      <form id="search-form" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap">
+        <div class="field" style="flex:1; min-width:220px; margin-bottom:0">
+          <label for="search-input">رقم التكت / رقم الطلب / اسم العميل</label>
+          <input type="text" id="search-input" placeholder="مثال: 0012 أو 55321 أو محمد..." />
+        </div>
+        <button type="submit" class="btn" id="search-btn">بحث</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <table class="tickets-table" id="results-table">
+        <thead>
+          <tr>
+            <th>رقم التكت</th>
+            <th>رقم الطلب</th>
+            <th>المنصة</th>
+            <th>العميل</th>
+            <th>نوع الطلب</th>
+            <th>الحالة</th>
+            <th>تاريخ الفتح</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+      </table>
+      <div class="empty-state" id="results-empty" style="display:none">ابحث برقم التكت أو رقم الطلب أو اسم العميل.</div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/search.js"></script>
+</body>
+</html>

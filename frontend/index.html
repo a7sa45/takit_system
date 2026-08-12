@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تسجيل الدخول - نظام تذاكر وصيه</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-box">
+      <h1>نظام تذاكر وصيه</h1>
+      <form id="login-form">
+        <div class="field">
+          <label for="employee-select">الموظف</label>
+          <select id="employee-select" required>
+            <option value="" disabled selected>اختر اسمك...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pin-input">رمز PIN</label>
+          <input type="password" id="pin-input" inputmode="numeric" autocomplete="off" required />
+        </div>
+        <button type="submit" class="btn" id="login-btn" style="width:100%">دخول</button>
+        <div class="error-msg" id="login-error"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    const select = document.getElementById("employee-select");
+    const form = document.getElementById("login-form");
+    const errorEl = document.getElementById("login-error");
+    const loginBtn = document.getElementById("login-btn");
+    let employeesByName = {};
+
+    (async function init() {
+      // لو فيه جلسة صالحة أصلاً، روح مباشرة للوحة التحكم
+      const { data } = await supabaseClient.auth.getSession();
+      if (data?.session) {
+        window.location.href = "dashboard.html";
+        return;
+      }
+
+      try {
+        const employees = await fetchActiveEmployees();
+        employeesByName = Object.fromEntries(employees.map((e) => [e.name, e.email]));
+        for (const emp of employees) {
+          const opt = document.createElement("option");
+          opt.value = emp.name;
+          opt.textContent = emp.name;
+          select.appendChild(opt);
+        }
+      } catch (err) {
+        errorEl.textContent = "تعذر تحميل قائمة الموظفين، تأكد من إعداد الاتصال بـ Supabase.";
+      }
+    })();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.textContent = "";
+      const name = select.value;
+      const pin = document.getElementById("pin-input").value;
+      const email = employeesByName[name];
+
+      if (!email) {
+        errorEl.textContent = "اختر اسمك من القائمة.";
+        return;
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = "جاري الدخول...";
+
+      try {
+        await loginWithPin(email, pin);
+        sessionStorage.removeItem("employee");
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        errorEl.textContent = "بيانات الدخول غير صحيحة.";
+        loginBtn.disabled = false;
+        loginBtn.textContent = "دخول";
+      }
+    });
+  </script>
+</body>
+</html>

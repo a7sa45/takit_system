@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تصدير Excel - نظام تذاكر وصيه</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header" id="app-header"></header>
+
+  <main>
+    <div class="page-title">تصدير أرشيف Excel</div>
+
+    <div class="card">
+      <form id="export-form">
+        <div class="field">
+          <label>
+            <input type="checkbox" id="from-beginning" checked style="width:auto; margin-left:6px" />
+            تصدير كل التذاكر من البداية
+          </label>
+        </div>
+
+        <div class="row" id="date-range-fields" style="display:none">
+          <div class="field">
+            <label for="date-from">من تاريخ</label>
+            <input type="date" id="date-from" />
+          </div>
+          <div class="field">
+            <label for="date-to">إلى تاريخ</label>
+            <input type="date" id="date-to" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn" id="export-btn">تصدير إلى Excel</button>
+        <div class="error-msg" id="export-error"></div>
+        <div class="hint" id="export-status"></div>
+      </form>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/export.js"></script>
+</body>
+</html>
