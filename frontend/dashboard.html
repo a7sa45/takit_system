@@ -15,7 +15,10 @@
     <div class="toolbar">
       <div class="field search-field">
         <label for="search-input">بحث (رقم تكت / رقم طلب / اسم عميل)</label>
-        <input type="text" id="search-input" placeholder="اكتب للبحث في كل التذاكر..." />
+        <input type="text" id="search-input" placeholder="اكتب للبحث في كل التذاكر..." autocomplete="off" />
+        <span class="search-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
       </div>
       <button type="button" class="btn secondary" id="clear-search-btn" style="display:none">إلغاء البحث</button>
       <button type="button" class="btn" id="new-ticket-btn">+ تكت جديد</button>
@@ -38,8 +41,11 @@
         </thead>
         <tbody id="tickets-body"></tbody>
       </table>
-      <div class="loading" id="loading-msg">جاري التحميل...</div>
+      <div class="loading" id="loading-msg"><span class="spinner"></span> جاري التحميل...</div>
       <div class="empty-state" id="empty-msg" style="display:none"></div>
+      <div class="load-more-wrap" id="load-more-wrap" style="display:none">
+        <button type="button" class="btn secondary" id="load-more-btn">تحميل المزيد</button>
+      </div>
     </div>
   </main>
 
@@ -110,49 +116,68 @@
 
   <!-- نافذة: تفاصيل التكت -->
   <div class="modal-overlay" id="ticket-detail-modal">
-    <div class="modal-box" style="max-width:720px">
+    <div class="modal-box wide">
       <button type="button" class="modal-close" data-close="ticket-detail-modal">×</button>
-      <div class="modal-title" id="td-title">تفاصيل التكت</div>
 
-      <div class="ticket-meta">
-        <div class="item"><div class="k">الحالة</div><div class="v" id="td-status"></div></div>
-        <div class="item"><div class="k">رقم الطلب</div><div class="v" id="td-order"></div></div>
-        <div class="item"><div class="k">المنصة</div><div class="v" id="td-platform"></div></div>
-        <div class="item"><div class="k">اسم العميل</div><div class="v" id="td-customer"></div></div>
-        <div class="item"><div class="k">قناة التواصل</div><div class="v" id="td-channel"></div></div>
-        <div class="item"><div class="k">نوع الطلب</div><div class="v" id="td-type"></div></div>
-        <div class="item"><div class="k">فتحها</div><div class="v" id="td-createdby"></div></div>
-        <div class="item"><div class="k">تاريخ الفتح</div><div class="v" id="td-createdat"></div></div>
-        <div class="item"><div class="k">آخر تحديث</div><div class="v" id="td-updatedat"></div></div>
+      <div class="td-header">
+        <div class="modal-title" id="td-title">تفاصيل التكت</div>
+        <span class="badge" id="td-status-badge"></span>
+        <span class="badge" id="td-sla-badge"></span>
       </div>
-      <div class="field" style="margin-top:12px">
-        <div class="k" style="font-size:12px;color:var(--muted);margin-bottom:4px">تفاصيل إضافية</div>
-        <div id="td-details"></div>
-      </div>
+      <div class="td-age-hint" id="td-age-hint"></div>
 
-      <div class="modal-section">
-        <div class="modal-subtitle">سجل التحديثات</div>
-        <ul class="timeline" id="td-timeline"></ul>
-      </div>
-
-      <div class="modal-section">
-        <div class="modal-subtitle">إضافة تحديث</div>
-        <form id="update-form">
-          <div class="field">
-            <label for="update-note">ملاحظة</label>
-            <textarea id="update-note" placeholder="وين وصل تنفيذ الطلب..."></textarea>
+      <div class="ticket-detail-grid">
+        <div class="td-info">
+          <div class="ticket-meta">
+            <div class="item">
+              <div class="k">رقم الطلب</div>
+              <div class="v">
+                <span id="td-order"></span>
+                <button type="button" class="copy-btn" id="td-order-copy" title="نسخ رقم الطلب">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="item"><div class="k">المنصة</div><div class="v" id="td-platform"></div></div>
+            <div class="item"><div class="k">اسم العميل</div><div class="v" id="td-customer"></div></div>
+            <div class="item"><div class="k">قناة التواصل</div><div class="v" id="td-channel"></div></div>
+            <div class="item"><div class="k">نوع الطلب</div><div class="v" id="td-type"></div></div>
+            <div class="item"><div class="k">فتحها</div><div class="v" id="td-createdby"></div></div>
+            <div class="item"><div class="k">تاريخ الفتح</div><div class="v" id="td-createdat"></div></div>
+            <div class="item"><div class="k">آخر تحديث</div><div class="v" id="td-updatedat"></div></div>
           </div>
-          <div class="field">
-            <label for="update-status">تغيير الحالة</label>
-            <select id="update-status">
-              <option value="">بدون تغيير</option>
-              <option value="قيد العمل">قيد العمل</option>
-              <option value="مغلق">مغلق</option>
-            </select>
+          <div class="field" style="margin-top:12px">
+            <div class="k" style="font-size:12px;color:var(--muted);margin-bottom:4px">تفاصيل إضافية</div>
+            <div id="td-details"></div>
           </div>
-          <button type="submit" class="btn" id="update-submit-btn">إضافة التحديث</button>
-          <div class="error-msg" id="update-error"></div>
-        </form>
+        </div>
+
+        <div class="td-activity">
+          <div class="modal-section">
+            <div class="modal-subtitle">سجل التحديثات</div>
+            <ul class="timeline" id="td-timeline"></ul>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-subtitle">إضافة تحديث</div>
+            <form id="update-form">
+              <div class="field">
+                <label for="update-note">ملاحظة</label>
+                <textarea id="update-note" placeholder="وين وصل تنفيذ الطلب..."></textarea>
+              </div>
+              <div class="field">
+                <label for="update-status">تغيير الحالة</label>
+                <select id="update-status">
+                  <option value="">بدون تغيير</option>
+                  <option value="قيد العمل">قيد العمل</option>
+                  <option value="مغلق">مغلق</option>
+                </select>
+              </div>
+              <button type="submit" class="btn" id="update-submit-btn">إضافة التحديث</button>
+              <div class="error-msg" id="update-error"></div>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   </div>

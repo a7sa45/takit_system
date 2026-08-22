@@ -3,6 +3,8 @@
   if (!employee) return;
   renderHeader(employee, "dashboard");
 
+  const PAGE_SIZE = 50;
+
   // ===== عناصر عامة =====
   const tbody = document.getElementById("tickets-body");
   const loadingMsg = document.getElementById("loading-msg");
@@ -12,11 +14,15 @@
   const ageColHeader = document.getElementById("age-col-header");
   const searchInput = document.getElementById("search-input");
   const clearSearchBtn = document.getElementById("clear-search-btn");
+  const loadMoreWrap = document.getElementById("load-more-wrap");
+  const loadMoreBtn = document.getElementById("load-more-btn");
 
   let slaHours = DEFAULT_SLA_HOURS;
   let employeesById = {};
   let searchMode = false;
   let searchDebounce = null;
+  let openOffset = 0;
+  let openExhausted = false;
 
   function employeeName(id) {
     return employeesById[id] || "-";
@@ -31,80 +37,112 @@
     employeesById = Object.fromEntries((emps || []).map((e) => [e.id, e.name]));
   }
 
-  // ===== قائمة التذاكر (مفتوحة أو نتائج بحث) =====
-  function renderStats(tickets) {
+  // ===== إحصائيات (استعلامات عد خفيفة، مو مرتبطة بعدد التذاكر المحمّلة بالصفحة) =====
+  async function loadStats() {
     if (searchMode) {
       statsRow.innerHTML = "";
       return;
     }
-    const openCount = tickets.filter((t) => t.status === "مفتوح").length;
-    const progressCount = tickets.filter((t) => t.status === "قيد العمل").length;
-    const overdueCount = tickets.filter((t) => slaBadgeClass(t.created_at, slaHours) === "danger").length;
+    const cutoffIso = new Date(Date.now() - slaHours * 60 * 60 * 1000).toISOString();
+    const [totalRes, openRes, progressRes, overdueRes] = await Promise.all([
+      supabaseClient.from("tickets").select("id", { count: "exact", head: true }).neq("status", "مغلق"),
+      supabaseClient.from("tickets").select("id", { count: "exact", head: true }).eq("status", "مفتوح"),
+      supabaseClient.from("tickets").select("id", { count: "exact", head: true }).eq("status", "قيد العمل"),
+      supabaseClient
+        .from("tickets")
+        .select("id", { count: "exact", head: true })
+        .neq("status", "مغلق")
+        .lt("created_at", cutoffIso),
+    ]);
+
     statsRow.innerHTML = `
-      <div class="stat-box"><div class="num">${tickets.length}</div><div class="lbl">إجمالي المفتوحة</div></div>
-      <div class="stat-box"><div class="num">${openCount}</div><div class="lbl">مفتوح</div></div>
-      <div class="stat-box"><div class="num">${progressCount}</div><div class="lbl">قيد العمل</div></div>
-      <div class="stat-box danger"><div class="num">${overdueCount}</div><div class="lbl">متأخر</div></div>
+      <div class="stat-box"><div class="num">${totalRes.count ?? 0}</div><div class="lbl">إجمالي المفتوحة</div></div>
+      <div class="stat-box"><div class="num">${openRes.count ?? 0}</div><div class="lbl">مفتوح</div></div>
+      <div class="stat-box"><div class="num">${progressRes.count ?? 0}</div><div class="lbl">قيد العمل</div></div>
+      <div class="stat-box danger"><div class="num">${overdueRes.count ?? 0}</div><div class="lbl">متأخر</div></div>
     `;
   }
 
-  function renderTickets(tickets) {
-    if (!tickets || tickets.length === 0) {
-      tbody.innerHTML = "";
-      emptyMsg.style.display = "block";
-      emptyMsg.textContent = searchMode ? "لا توجد نتائج مطابقة." : "لا توجد تذاكر مفتوحة حالياً 🎉";
-      return;
-    }
-    emptyMsg.style.display = "none";
-    tbody.innerHTML = tickets
-      .map((t) => {
-        const ageLabel = searchMode ? "تاريخ الفتح" : "مضى عليها";
-        const ageCell = searchMode
-          ? `<span class="badge ${statusBadgeClass(t.status)}">${formatDateTime(t.created_at)}</span>`
-          : `<span class="badge ${slaBadgeClass(t.created_at, slaHours)}">${formatAge(t.created_at)} - ${slaBadgeLabel(t.created_at, slaHours)}</span>`;
-        return `
-          <tr data-id="${t.id}">
-            <td data-label="رقم التكت">#${formatTicketNumber(t.ticket_number)}</td>
-            <td data-label="رقم الطلب">${escapeHtml(t.order_number)}</td>
-            <td data-label="المنصة">${escapeHtml(t.platform)}</td>
-            <td data-label="العميل">${escapeHtml(t.customer_name)}</td>
-            <td data-label="نوع الطلب">${escapeHtml(requestTypeLabel(t))}</td>
-            <td data-label="الحالة"><span class="badge ${statusBadgeClass(t.status)}">${t.status}</span></td>
-            <td data-label="${ageLabel}">${ageCell}</td>
-          </tr>
-        `;
-      })
-      .join("");
-    tbody.querySelectorAll("tr").forEach((row) => {
-      row.addEventListener("click", () => openTicketDetail(row.dataset.id));
-    });
+  // ===== قائمة التذاكر (مفتوحة مع صفحات، أو نتائج بحث) =====
+  const STATUS_DOT = { "مفتوح": "ok", "قيد العمل": "warn", "مغلق": "closed" };
+
+  function ticketRowHtml(t) {
+    const dotClass = searchMode ? STATUS_DOT[t.status] || "ok" : slaBadgeClass(t.created_at, slaHours);
+    const ageCell = searchMode
+      ? `<span class="badge ${statusBadgeClass(t.status)}">${formatDateTime(t.created_at)}</span>`
+      : `<span class="badge ${slaBadgeClass(t.created_at, slaHours)}">${formatAge(t.created_at)} - ${slaBadgeLabel(t.created_at, slaHours)}</span>`;
+    return `
+      <tr data-id="${t.id}">
+        <td data-label="رقم التكت"><span class="dot ${dotClass}"></span>#${formatTicketNumber(t.ticket_number)}</td>
+        <td data-label="رقم الطلب">${escapeHtml(t.order_number)}</td>
+        <td data-label="المنصة">${escapeHtml(t.platform)}</td>
+        <td data-label="العميل">${escapeHtml(t.customer_name)}</td>
+        <td data-label="نوع الطلب">${escapeHtml(requestTypeLabel(t))}</td>
+        <td data-label="الحالة"><span class="badge ${statusBadgeClass(t.status)}">${t.status}</span></td>
+        <td data-label="${searchMode ? "تاريخ الفتح" : "مضى عليها"}">${ageCell}</td>
+      </tr>
+    `;
   }
 
-  async function loadOpenTickets() {
+  function showEmptyIfNeeded(hasAnyRows) {
+    emptyMsg.style.display = hasAnyRows ? "none" : "block";
+    emptyMsg.textContent = searchMode ? "لا توجد نتائج مطابقة." : "لا توجد تذاكر مفتوحة حالياً 🎉";
+  }
+
+  // تفويض حدث نقر واحد على الجدول بدل إعادة ربط كل صف (يبقى صحيح مع "تحميل المزيد")
+  tbody.addEventListener("click", (e) => {
+    const row = e.target.closest("tr[data-id]");
+    if (row) openTicketDetail(row.dataset.id);
+  });
+
+  async function loadOpenTickets({ reset = true } = {}) {
     searchMode = false;
     listTitle.textContent = "التذاكر المفتوحة";
     ageColHeader.textContent = "مضى عليها";
-    loadingMsg.style.display = "block";
+
+    if (reset) {
+      openOffset = 0;
+      openExhausted = false;
+      tbody.innerHTML = "";
+    }
+
+    loadingMsg.style.display = "flex";
     const { data: tickets, error } = await supabaseClient
       .from("tickets")
       .select("*")
       .neq("status", "مغلق")
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .range(openOffset, openOffset + PAGE_SIZE - 1);
     loadingMsg.style.display = "none";
+
     if (error) {
-      emptyMsg.style.display = "block";
+      showEmptyIfNeeded(false);
       emptyMsg.textContent = "حدث خطأ أثناء تحميل التذاكر.";
+      loadMoreWrap.style.display = "none";
       return;
     }
-    renderStats(tickets);
-    renderTickets(tickets);
+
+    if (tickets.length < PAGE_SIZE) openExhausted = true;
+    openOffset += tickets.length;
+
+    if (reset) {
+      tbody.innerHTML = tickets.map(ticketRowHtml).join("");
+    } else {
+      tbody.insertAdjacentHTML("beforeend", tickets.map(ticketRowHtml).join(""));
+    }
+
+    showEmptyIfNeeded(tbody.children.length > 0);
+    loadMoreWrap.style.display = openExhausted ? "none" : "block";
   }
+
+  loadMoreBtn.addEventListener("click", () => loadOpenTickets({ reset: false }));
 
   async function runSearch(rawQuery) {
     searchMode = true;
     listTitle.textContent = "نتائج البحث";
     ageColHeader.textContent = "تاريخ الفتح";
-    statsRow.innerHTML = "";
+    loadMoreWrap.style.display = "none";
+    await loadStats();
 
     const q = rawQuery.replace(/[,()]/g, "");
     const filters = [`order_number.ilike.%${q}%`, `customer_name.ilike.%${q}%`];
@@ -112,7 +150,7 @@
       filters.push(`ticket_number.eq.${parseInt(q, 10)}`);
     }
 
-    loadingMsg.style.display = "block";
+    loadingMsg.style.display = "flex";
     const { data: tickets, error } = await supabaseClient
       .from("tickets")
       .select("*")
@@ -122,11 +160,14 @@
     loadingMsg.style.display = "none";
 
     if (error) {
-      emptyMsg.style.display = "block";
+      tbody.innerHTML = "";
+      showEmptyIfNeeded(false);
       emptyMsg.textContent = "حدث خطأ أثناء البحث.";
       return;
     }
-    renderTickets(tickets);
+
+    tbody.innerHTML = tickets.map(ticketRowHtml).join("");
+    showEmptyIfNeeded(tickets.length > 0);
   }
 
   searchInput.addEventListener("input", () => {
@@ -135,7 +176,10 @@
     clearSearchBtn.style.display = q ? "inline-block" : "none";
     searchDebounce = setTimeout(() => {
       if (q) runSearch(q);
-      else loadOpenTickets();
+      else {
+        loadOpenTickets();
+        loadStats();
+      }
     }, 300);
   });
 
@@ -143,6 +187,7 @@
     searchInput.value = "";
     clearSearchBtn.style.display = "none";
     loadOpenTickets();
+    loadStats();
   });
 
   // ===== نافذة: تكت جديد =====
@@ -198,7 +243,7 @@
     closeModal(newTicketModal);
     searchInput.value = "";
     clearSearchBtn.style.display = "none";
-    await loadOpenTickets();
+    await Promise.all([loadOpenTickets(), loadStats()]);
     openTicketDetail(data.id);
   });
 
@@ -230,7 +275,21 @@
 
     currentTicketStatus = ticket.status;
     document.getElementById("td-title").textContent = `تكت #${formatTicketNumber(ticket.ticket_number)}`;
-    document.getElementById("td-status").innerHTML = `<span class="badge ${statusBadgeClass(ticket.status)}">${ticket.status}</span>`;
+
+    const statusBadgeEl = document.getElementById("td-status-badge");
+    statusBadgeEl.className = `badge ${statusBadgeClass(ticket.status)}`;
+    statusBadgeEl.textContent = ticket.status;
+
+    const slaBadgeEl = document.getElementById("td-sla-badge");
+    if (ticket.status === "مغلق") {
+      slaBadgeEl.style.display = "none";
+    } else {
+      slaBadgeEl.style.display = "inline-block";
+      slaBadgeEl.className = `badge ${slaBadgeClass(ticket.created_at, slaHours)}`;
+      slaBadgeEl.textContent = slaBadgeLabel(ticket.created_at, slaHours);
+    }
+
+    document.getElementById("td-age-hint").textContent = `فتحت قبل ${formatAge(ticket.created_at)} · ${formatDateTime(ticket.created_at)}`;
     document.getElementById("td-order").textContent = ticket.order_number;
     document.getElementById("td-platform").textContent = ticket.platform;
     document.getElementById("td-customer").textContent = ticket.customer_name;
@@ -240,6 +299,17 @@
     document.getElementById("td-createdat").textContent = formatDateTime(ticket.created_at);
     document.getElementById("td-updatedat").textContent = formatDateTime(ticket.last_updated_at);
     document.getElementById("td-details").textContent = ticket.request_details || "-";
+
+    const copyBtn = document.getElementById("td-order-copy");
+    copyBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(ticket.order_number);
+        copyBtn.title = "تم النسخ ✓";
+        setTimeout(() => (copyBtn.title = "نسخ رقم الطلب"), 1500);
+      } catch (_) {
+        // تجاهل لو المتصفح رفض صلاحية النسخ
+      }
+    };
 
     const list = document.getElementById("td-timeline");
     const hist = history || [];
@@ -300,7 +370,7 @@
     }
 
     await openTicketDetail(currentTicketId);
-    if (!searchMode) await loadOpenTickets();
+    if (!searchMode) await Promise.all([loadOpenTickets(), loadStats()]);
   });
 
   // ===== أدوات النوافذ المنبثقة =====
@@ -326,5 +396,5 @@
 
   // ===== تشغيل =====
   await loadInitialData();
-  await loadOpenTickets();
+  await Promise.all([loadOpenTickets(), loadStats()]);
 })();

@@ -41,7 +41,10 @@ create table tickets (
   closed_at timestamptz
 );
 
-create index tickets_status_idx on tickets (status);
+-- يخدم شاشة "التذاكر المفتوحة" (فلترة بالحالة + ترتيب بالأقدم) بكفاءة حتى مع تراكم آلاف التذاكر
+create index tickets_status_created_at_idx on tickets (status, created_at);
+-- يخدم فرز/تصفية التصدير بحسب مدى تاريخ
+create index tickets_created_at_idx on tickets (created_at);
 create index tickets_order_number_idx on tickets (order_number);
 create index tickets_customer_name_idx on tickets (customer_name);
 

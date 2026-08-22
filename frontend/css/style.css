@@ -382,6 +382,21 @@ table.tickets-table tbody tr:hover {
 .badge.status-progress { background: #fef3c7; color: var(--warning); }
 .badge.status-closed { background: #e5e7eb; color: var(--closed); }
 
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 7px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.dot.ok { background: var(--success); }
+.dot.warn { background: var(--warning); }
+.dot.danger { background: var(--danger); }
+.dot.closed { background: var(--closed); }
+
 .stats-row {
   display: flex;
   gap: 16px;
@@ -415,15 +430,9 @@ table.tickets-table tbody tr:hover {
 /* ===== Timeline تفاصيل التذكرة ===== */
 .ticket-meta {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 14px;
   margin-bottom: 8px;
-}
-
-@media (max-width: 720px) {
-  .ticket-meta {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 @media (max-width: 420px) {
@@ -441,6 +450,9 @@ table.tickets-table tbody tr:hover {
 .ticket-meta .item .v {
   font-size: 15px;
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .timeline {
@@ -492,6 +504,28 @@ table.tickets-table tbody tr:hover {
   text-align: center;
   color: var(--muted);
   padding: 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.load-more-wrap {
+  text-align: center;
+  margin-top: 14px;
 }
 
 /* ===== شريط أدوات الصفحة الرئيسية ===== */
@@ -507,6 +541,19 @@ table.tickets-table tbody tr:hover {
   flex: 1;
   min-width: 220px;
   margin-bottom: 0;
+  position: relative;
+}
+
+.toolbar .search-field input {
+  padding-inline-end: 36px;
+}
+
+.toolbar .search-field .search-icon {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 38px;
+  color: var(--muted);
+  pointer-events: none;
 }
 
 .toolbar .btn {
@@ -561,7 +608,8 @@ table.tickets-table tbody tr:hover {
     align-items: stretch;
   }
 
-  .modal-box {
+  .modal-box,
+  .modal-box.wide {
     max-width: none;
     min-height: 100%;
     border-radius: 0;
@@ -578,6 +626,62 @@ table.tickets-table tbody tr:hover {
   font-size: 18px;
   font-weight: 700;
   margin-bottom: 18px;
+}
+
+@media (min-width: 481px) {
+  .modal-box.wide {
+    max-width: 940px;
+  }
+}
+
+.td-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.td-header .modal-title {
+  margin-bottom: 0;
+}
+
+.td-age-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.copy-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+
+.copy-btn:hover {
+  color: var(--primary);
+}
+
+.ticket-detail-grid {
+  display: block;
+}
+
+@media (min-width: 860px) {
+  .ticket-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .ticket-detail-grid .modal-section {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
 }
 
 .modal-close {
