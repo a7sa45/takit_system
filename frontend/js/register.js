@@ -27,6 +27,13 @@
     try {
       const data = await registerEmployee(name, email, pin);
       if (data.session) {
+        // نضيف صف الموظف الآن وإحنا موثّقين (بحالة بانتظار الموافقة)، عشان يظهر عند الأدمن فوراً
+        await supabaseClient.from("employees").insert({
+          id: data.user.id,
+          name,
+          email: data.user.email,
+          active: false,
+        });
         await supabaseClient.auth.signOut();
       }
       window.location.href = "index.html?notice=registered";
