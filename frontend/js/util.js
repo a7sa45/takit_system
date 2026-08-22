@@ -46,14 +46,27 @@ function slaBadgeLabel(iso, slaHours) {
   return "ضمن الوقت";
 }
 
+const SLA_BOOTSTRAP_BADGE = { ok: "text-bg-success", warn: "text-bg-warning", danger: "text-bg-danger" };
+
+// كلاس Bootstrap لعرض شارة SLA (استخدم slaBadgeClass للنقطة الملوّنة بالجدول)
+function slaBootstrapBadgeClass(iso, slaHours) {
+  return SLA_BOOTSTRAP_BADGE[slaBadgeClass(iso, slaHours)];
+}
+
 const STATUS_BADGE = {
-  "مفتوح": "status-open",
-  "قيد العمل": "status-progress",
-  "مغلق": "status-closed",
+  "مفتوح": "text-bg-primary",
+  "قيد العمل": "text-bg-warning",
+  "مغلق": "text-bg-secondary",
 };
 
 function statusBadgeClass(status) {
-  return STATUS_BADGE[status] || "status-open";
+  return STATUS_BADGE[status] || "text-bg-primary";
+}
+
+const STATUS_DOT = { "مفتوح": "ok", "قيد العمل": "warn", "مغلق": "closed" };
+
+function statusDotClass(status) {
+  return STATUS_DOT[status] || "ok";
 }
 
 function requestTypeLabel(ticket) {

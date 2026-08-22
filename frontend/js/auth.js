@@ -93,16 +93,25 @@ function renderHeader(employee, activeKey) {
 
   const navHtml = NAV_LINKS.map(
     (l) =>
-      `<a href="${l.href}" class="${l.key === activeKey ? "active" : ""}">${l.label}</a>`
+      `<li class="nav-item"><a class="nav-link${l.key === activeKey ? " active" : ""}" href="${l.href}">${l.label}</a></li>`
   ).join("");
 
   el.innerHTML = `
-    <div class="brand">نظام تذاكر وصيه</div>
-    <nav>${navHtml}</nav>
-    <div class="user-box">
-      <span>${employee.name}</span>
-      <button id="logout-btn" type="button">تسجيل خروج</button>
-    </div>
+    <nav class="navbar navbar-dark bg-dark navbar-expand-md sticky-top mb-3">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="dashboard.html">نظام تذاكر وصيه</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+          <ul class="navbar-nav me-auto mb-2 mb-md-0">${navHtml}</ul>
+          <div class="d-flex align-items-center gap-2">
+            <span class="text-light small">${employee.name}</span>
+            <button id="logout-btn" type="button" class="btn btn-outline-light btn-sm">تسجيل خروج</button>
+          </div>
+        </div>
+      </div>
+    </nav>
   `;
 
   document.getElementById("logout-btn").addEventListener("click", logout);

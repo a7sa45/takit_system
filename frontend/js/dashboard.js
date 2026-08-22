@@ -38,6 +38,19 @@
   }
 
   // ===== إحصائيات (استعلامات عد خفيفة، مو مرتبطة بعدد التذاكر المحمّلة بالصفحة) =====
+  function statBox(num, label, danger) {
+    return `
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100">
+          <div class="card-body text-center py-3">
+            <div class="fs-4 fw-bold ${danger ? "text-danger" : ""}">${num}</div>
+            <div class="text-muted small">${label}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   async function loadStats() {
     if (searchMode) {
       statsRow.innerHTML = "";
@@ -55,38 +68,35 @@
         .lt("created_at", cutoffIso),
     ]);
 
-    statsRow.innerHTML = `
-      <div class="stat-box"><div class="num">${totalRes.count ?? 0}</div><div class="lbl">إجمالي المفتوحة</div></div>
-      <div class="stat-box"><div class="num">${openRes.count ?? 0}</div><div class="lbl">مفتوح</div></div>
-      <div class="stat-box"><div class="num">${progressRes.count ?? 0}</div><div class="lbl">قيد العمل</div></div>
-      <div class="stat-box danger"><div class="num">${overdueRes.count ?? 0}</div><div class="lbl">متأخر</div></div>
-    `;
+    statsRow.innerHTML =
+      statBox(totalRes.count ?? 0, "إجمالي المفتوحة") +
+      statBox(openRes.count ?? 0, "مفتوح") +
+      statBox(progressRes.count ?? 0, "قيد العمل") +
+      statBox(overdueRes.count ?? 0, "متأخر", true);
   }
 
   // ===== قائمة التذاكر (مفتوحة مع صفحات، أو نتائج بحث) =====
-  const STATUS_DOT = { "مفتوح": "ok", "قيد العمل": "warn", "مغلق": "closed" };
-
   function ticketRowHtml(t) {
-    const dotClass = searchMode ? STATUS_DOT[t.status] || "ok" : slaBadgeClass(t.created_at, slaHours);
+    const dotClass = searchMode ? statusDotClass(t.status) : slaBadgeClass(t.created_at, slaHours);
     const ageCell = searchMode
       ? `<span class="badge ${statusBadgeClass(t.status)}">${formatDateTime(t.created_at)}</span>`
-      : `<span class="badge ${slaBadgeClass(t.created_at, slaHours)}">${formatAge(t.created_at)} - ${slaBadgeLabel(t.created_at, slaHours)}</span>`;
+      : `<span class="badge ${slaBootstrapBadgeClass(t.created_at, slaHours)}">${formatAge(t.created_at)} - ${slaBadgeLabel(t.created_at, slaHours)}</span>`;
     return `
       <tr data-id="${t.id}">
-        <td data-label="رقم التكت"><span class="dot ${dotClass}"></span>#${formatTicketNumber(t.ticket_number)}</td>
-        <td data-label="رقم الطلب">${escapeHtml(t.order_number)}</td>
-        <td data-label="المنصة">${escapeHtml(t.platform)}</td>
-        <td data-label="العميل">${escapeHtml(t.customer_name)}</td>
-        <td data-label="نوع الطلب">${escapeHtml(requestTypeLabel(t))}</td>
-        <td data-label="الحالة"><span class="badge ${statusBadgeClass(t.status)}">${t.status}</span></td>
-        <td data-label="${searchMode ? "تاريخ الفتح" : "مضى عليها"}">${ageCell}</td>
+        <td><span class="dot ${dotClass}"></span>#${formatTicketNumber(t.ticket_number)}</td>
+        <td>${escapeHtml(t.order_number)}</td>
+        <td>${escapeHtml(t.platform)}</td>
+        <td>${escapeHtml(t.customer_name)}</td>
+        <td>${escapeHtml(requestTypeLabel(t))}</td>
+        <td><span class="badge ${statusBadgeClass(t.status)}">${t.status}</span></td>
+        <td>${ageCell}</td>
       </tr>
     `;
   }
 
   function showEmptyIfNeeded(hasAnyRows) {
     emptyMsg.style.display = hasAnyRows ? "none" : "block";
-    emptyMsg.textContent = searchMode ? "لا توجد نتائج مطابقة." : "لا توجد تذاكر مفتوحة حالياً 🎉";
+    emptyMsg.textContent = searchMode ? "لا توجد نتائج مطابقة." : "لا توجد تذاكر مفتوحة حالياً";
   }
 
   // تفويض حدث نقر واحد على الجدول بدل إعادة ربط كل صف (يبقى صحيح مع "تحميل المزيد")
@@ -190,8 +200,8 @@
     loadStats();
   });
 
-  // ===== نافذة: تكت جديد =====
-  const newTicketModal = document.getElementById("new-ticket-modal");
+  // ===== لوحة: تكت جديد =====
+  const newTicketPanel = new bootstrap.Offcanvas(document.getElementById("new-ticket-panel"));
   const newTicketForm = document.getElementById("new-ticket-form");
   const ntRequestType = document.getElementById("nt-request-type");
   const ntOtherField = document.getElementById("nt-other-type-field");
@@ -201,7 +211,7 @@
     newTicketForm.reset();
     ntOtherField.style.display = "none";
     document.getElementById("nt-error").textContent = "";
-    openModal(newTicketModal);
+    newTicketPanel.show();
   });
 
   ntRequestType.addEventListener("change", () => {
@@ -240,15 +250,15 @@
       return;
     }
 
-    closeModal(newTicketModal);
+    newTicketPanel.hide();
     searchInput.value = "";
     clearSearchBtn.style.display = "none";
     await Promise.all([loadOpenTickets(), loadStats()]);
     openTicketDetail(data.id);
   });
 
-  // ===== نافذة: تفاصيل التكت =====
-  const ticketDetailModal = document.getElementById("ticket-detail-modal");
+  // ===== لوحة: تفاصيل التكت =====
+  const ticketDetailPanel = new bootstrap.Offcanvas(document.getElementById("ticket-detail-panel"));
   const updateForm = document.getElementById("update-form");
   let currentTicketId = null;
   let currentTicketStatus = null;
@@ -257,7 +267,7 @@
     currentTicketId = ticketId;
     document.getElementById("update-error").textContent = "";
     updateForm.reset();
-    openModal(ticketDetailModal);
+    ticketDetailPanel.show();
 
     const [{ data: ticket, error: tErr }, { data: history }] = await Promise.all([
       supabaseClient.from("tickets").select("*").eq("id", ticketId).single(),
@@ -269,7 +279,7 @@
     ]);
 
     if (tErr || !ticket) {
-      closeModal(ticketDetailModal);
+      ticketDetailPanel.hide();
       return;
     }
 
@@ -285,7 +295,7 @@
       slaBadgeEl.style.display = "none";
     } else {
       slaBadgeEl.style.display = "inline-block";
-      slaBadgeEl.className = `badge ${slaBadgeClass(ticket.created_at, slaHours)}`;
+      slaBadgeEl.className = `badge ${slaBootstrapBadgeClass(ticket.created_at, slaHours)}`;
       slaBadgeEl.textContent = slaBadgeLabel(ticket.created_at, slaHours);
     }
 
@@ -314,20 +324,20 @@
     const list = document.getElementById("td-timeline");
     const hist = history || [];
     if (hist.length === 0) {
-      list.innerHTML = `<li>لا يوجد تحديثات بعد.</li>`;
+      list.innerHTML = `<li class="list-group-item text-muted small">لا يوجد تحديثات بعد.</li>`;
     } else {
       list.innerHTML = hist
         .map((h) => {
           const statusLine = h.new_status
-            ? `<div>تغيير الحالة: <span class="badge ${statusBadgeClass(h.new_status)}">${h.new_status}</span></div>`
+            ? `<div class="mt-1">تغيير الحالة: <span class="badge ${statusBadgeClass(h.new_status)}">${h.new_status}</span></div>`
             : "";
           return `
-            <li>
-              <div class="t-head">
-                <span class="t-emp">${employeeName(h.employee_id)}</span>
+            <li class="list-group-item">
+              <div class="d-flex justify-content-between small text-muted">
+                <span class="fw-bold text-dark">${employeeName(h.employee_id)}</span>
                 <span>${formatDateTime(h.created_at)}</span>
               </div>
-              ${h.note ? `<div>${escapeHtml(h.note)}</div>` : ""}
+              ${h.note ? `<div class="mt-1">${escapeHtml(h.note)}</div>` : ""}
               ${statusLine}
             </li>
           `;
@@ -371,27 +381,6 @@
 
     await openTicketDetail(currentTicketId);
     if (!searchMode) await Promise.all([loadOpenTickets(), loadStats()]);
-  });
-
-  // ===== أدوات النوافذ المنبثقة =====
-  function openModal(modalEl) {
-    modalEl.classList.add("open");
-  }
-  function closeModal(modalEl) {
-    modalEl.classList.remove("open");
-  }
-  document.querySelectorAll("[data-close]").forEach((btn) => {
-    btn.addEventListener("click", () => closeModal(document.getElementById(btn.dataset.close)));
-  });
-  document.querySelectorAll(".modal-overlay").forEach((overlay) => {
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) closeModal(overlay);
-    });
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      document.querySelectorAll(".modal-overlay.open").forEach(closeModal);
-    }
   });
 
   // ===== تشغيل =====

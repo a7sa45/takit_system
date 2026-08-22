@@ -4,35 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>إنشاء حساب - نظام تذاكر وصيه</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div class="login-wrap">
-    <div class="login-box">
-      <h1>إنشاء حساب موظف</h1>
-      <form id="register-form">
-        <div class="field">
-          <label for="reg-name">الاسم</label>
-          <input type="text" id="reg-name" required />
+    <div class="card login-card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 text-center mb-4">إنشاء حساب موظف</h1>
+        <form id="register-form">
+          <div class="mb-3">
+            <label for="reg-name" class="form-label">الاسم</label>
+            <input type="text" class="form-control" id="reg-name" required />
+          </div>
+          <div class="mb-3">
+            <label for="reg-email" class="form-label">الإيميل</label>
+            <input type="email" class="form-control" id="reg-email" autocomplete="username" required />
+          </div>
+          <div class="mb-3">
+            <label for="reg-pin" class="form-label">كلمة المرور (6 خانات على الأقل)</label>
+            <input type="password" class="form-control" id="reg-pin" autocomplete="new-password" required minlength="6" />
+          </div>
+          <div class="mb-3">
+            <label for="reg-pin-confirm" class="form-label">تأكيد كلمة المرور</label>
+            <input type="password" class="form-control" id="reg-pin-confirm" autocomplete="new-password" required minlength="6" />
+          </div>
+          <button type="submit" class="btn btn-primary w-100" id="register-submit-btn">إنشاء حساب</button>
+          <div class="text-danger small mt-2" id="register-error"></div>
+          <div class="form-text mt-2">حسابك بيصير فعّال بعد موافقة الإدارة عليه.</div>
+        </form>
+        <div class="text-center mt-3 small">
+          <a href="index.html">عندك حساب؟ سجّل دخول</a>
         </div>
-        <div class="field">
-          <label for="reg-email">الإيميل</label>
-          <input type="email" id="reg-email" autocomplete="username" required />
-        </div>
-        <div class="field">
-          <label for="reg-pin">كلمة المرور (6 خانات على الأقل)</label>
-          <input type="password" id="reg-pin" autocomplete="new-password" required minlength="6" />
-        </div>
-        <div class="field">
-          <label for="reg-pin-confirm">تأكيد كلمة المرور</label>
-          <input type="password" id="reg-pin-confirm" autocomplete="new-password" required minlength="6" />
-        </div>
-        <button type="submit" class="btn" id="register-submit-btn" style="width:100%">إنشاء حساب</button>
-        <div class="error-msg" id="register-error"></div>
-        <div class="hint">حسابك بيصير فعّال بعد موافقة الإدارة عليه.</div>
-      </form>
-      <div class="auth-links">
-        <a href="index.html">عندك حساب؟ سجّل دخول</a>
       </div>
     </div>
   </div>

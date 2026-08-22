@@ -11,7 +11,7 @@
   const exportBtn = document.getElementById("export-btn");
 
   fromBeginningChk.addEventListener("change", () => {
-    dateRangeFields.style.display = fromBeginningChk.checked ? "none" : "grid";
+    dateRangeFields.style.display = fromBeginningChk.checked ? "none" : "flex";
   });
 
   form.addEventListener("submit", async (e) => {

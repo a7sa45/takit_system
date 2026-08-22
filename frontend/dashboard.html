@@ -4,185 +4,186 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>لوحة التحكم - نظام تذاكر وصيه</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <header class="app-header" id="app-header"></header>
+  <header id="app-header"></header>
 
-  <main>
-    <div class="page-title" id="list-title">التذاكر المفتوحة</div>
-
-    <div class="toolbar">
-      <div class="field search-field">
-        <label for="search-input">بحث (رقم تكت / رقم طلب / اسم عميل)</label>
-        <input type="text" id="search-input" placeholder="اكتب للبحث في كل التذاكر..." autocomplete="off" />
-        <span class="search-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        </span>
-      </div>
-      <button type="button" class="btn secondary" id="clear-search-btn" style="display:none">إلغاء البحث</button>
-      <button type="button" class="btn" id="new-ticket-btn">+ تكت جديد</button>
+  <main class="container-fluid px-3 px-md-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <h1 class="h5 mb-0" id="list-title">التذاكر المفتوحة</h1>
+      <button type="button" class="btn btn-primary" id="new-ticket-btn">+ تكت جديد</button>
     </div>
 
-    <div class="stats-row" id="stats-row"></div>
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-12 col-md-6 col-lg-4">
+        <label for="search-input" class="form-label small mb-1">بحث (رقم تكت / رقم طلب / اسم عميل)</label>
+        <div class="input-group">
+          <span class="input-group-text">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input type="text" class="form-control" id="search-input" placeholder="اكتب للبحث في كل التذاكر..." autocomplete="off" />
+          <button type="button" class="btn btn-outline-secondary" id="clear-search-btn" style="display:none">إلغاء</button>
+        </div>
+      </div>
+    </div>
 
-    <div class="card">
-      <table class="tickets-table" id="tickets-table">
-        <thead>
-          <tr>
-            <th>رقم التكت</th>
-            <th>رقم الطلب</th>
-            <th>المنصة</th>
-            <th>العميل</th>
-            <th>نوع الطلب</th>
-            <th>الحالة</th>
-            <th id="age-col-header">مضى عليها</th>
-          </tr>
-        </thead>
-        <tbody id="tickets-body"></tbody>
-      </table>
-      <div class="loading" id="loading-msg"><span class="spinner"></span> جاري التحميل...</div>
-      <div class="empty-state" id="empty-msg" style="display:none"></div>
-      <div class="load-more-wrap" id="load-more-wrap" style="display:none">
-        <button type="button" class="btn secondary" id="load-more-btn">تحميل المزيد</button>
+    <div class="row g-2 mb-3" id="stats-row"></div>
+
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-bordered align-middle mb-0" id="tickets-table">
+          <thead class="table-dark">
+            <tr>
+              <th>رقم التكت</th>
+              <th>رقم الطلب</th>
+              <th>المنصة</th>
+              <th>العميل</th>
+              <th>نوع الطلب</th>
+              <th>الحالة</th>
+              <th id="age-col-header">مضى عليها</th>
+            </tr>
+          </thead>
+          <tbody id="tickets-body"></tbody>
+        </table>
+      </div>
+      <div class="spinner-wrap" id="loading-msg">
+        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+        جاري التحميل...
+      </div>
+      <div class="text-center text-muted py-4" id="empty-msg" style="display:none"></div>
+      <div class="text-center p-3 border-top" id="load-more-wrap" style="display:none">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="load-more-btn">تحميل المزيد</button>
       </div>
     </div>
   </main>
 
-  <!-- نافذة: تكت جديد -->
-  <div class="modal-overlay" id="new-ticket-modal">
-    <div class="modal-box">
-      <button type="button" class="modal-close" data-close="new-ticket-modal">×</button>
-      <div class="modal-title">فتح تكت جديد</div>
+  <!-- لوحة: تكت جديد -->
+  <div class="offcanvas offcanvas-end offcanvas-wide" tabindex="-1" id="new-ticket-panel">
+    <div class="offcanvas-header border-bottom">
+      <h2 class="offcanvas-title h5">فتح تكت جديد</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
       <form id="new-ticket-form">
-        <div class="row">
-          <div class="field">
-            <label for="nt-order-number">رقم الطلب</label>
-            <input type="text" id="nt-order-number" required />
-          </div>
-          <div class="field">
-            <label for="nt-platform">المنصة</label>
-            <select id="nt-platform" required>
-              <option value="" disabled selected>اختر المنصة...</option>
-              <option value="سلة">سلة</option>
-              <option value="Shopify">Shopify</option>
-              <option value="Stripe">Stripe</option>
-            </select>
-          </div>
+        <div class="mb-3">
+          <label for="nt-order-number" class="form-label">رقم الطلب</label>
+          <input type="text" class="form-control" id="nt-order-number" required />
         </div>
-        <div class="row">
-          <div class="field">
-            <label for="nt-customer-name">اسم العميل</label>
-            <input type="text" id="nt-customer-name" required />
-          </div>
-          <div class="field">
-            <label for="nt-contact-channel">وصلت الشكوى عن طريق</label>
-            <select id="nt-contact-channel" required>
-              <option value="" disabled selected>اختر القناة...</option>
-              <option value="واتساب">واتساب</option>
-              <option value="اتصال">اتصال</option>
-              <option value="سوشيال ميديا">سوشيال ميديا</option>
-              <option value="داخلياً">داخلياً</option>
-            </select>
-          </div>
+        <div class="mb-3">
+          <label for="nt-platform" class="form-label">المنصة</label>
+          <select class="form-select" id="nt-platform" required>
+            <option value="" disabled selected>اختر المنصة...</option>
+            <option value="سلة">سلة</option>
+            <option value="Shopify">Shopify</option>
+            <option value="Stripe">Stripe</option>
+          </select>
         </div>
-        <div class="row">
-          <div class="field">
-            <label for="nt-request-type">نوع الطلب</label>
-            <select id="nt-request-type" required>
-              <option value="" disabled selected>اختر نوع الطلب...</option>
-              <option value="استرجاع">استرجاع</option>
-              <option value="إلغاء اشتراك">إلغاء اشتراك</option>
-              <option value="تعديل طلب">تعديل طلب</option>
-              <option value="تسريع توثيق">تسريع توثيق</option>
-              <option value="إعادة توثيق">إعادة توثيق</option>
-              <option value="أخرى">أخرى</option>
-            </select>
-          </div>
-          <div class="field" id="nt-other-type-field" style="display:none">
-            <label for="nt-request-type-other">وضّح نوع الطلب</label>
-            <input type="text" id="nt-request-type-other" />
-          </div>
+        <div class="mb-3">
+          <label for="nt-customer-name" class="form-label">اسم العميل</label>
+          <input type="text" class="form-control" id="nt-customer-name" required />
         </div>
-        <div class="field">
-          <label for="nt-request-details">تفاصيل إضافية</label>
-          <textarea id="nt-request-details" placeholder="أي تفاصيل تخص الطلب..."></textarea>
+        <div class="mb-3">
+          <label for="nt-contact-channel" class="form-label">وصلت الشكوى عن طريق</label>
+          <select class="form-select" id="nt-contact-channel" required>
+            <option value="" disabled selected>اختر القناة...</option>
+            <option value="واتساب">واتساب</option>
+            <option value="اتصال">اتصال</option>
+            <option value="سوشيال ميديا">سوشيال ميديا</option>
+            <option value="داخلياً">داخلياً</option>
+          </select>
         </div>
-        <button type="submit" class="btn" id="nt-submit-btn">فتح التكت</button>
-        <div class="error-msg" id="nt-error"></div>
+        <div class="mb-3">
+          <label for="nt-request-type" class="form-label">نوع الطلب</label>
+          <select class="form-select" id="nt-request-type" required>
+            <option value="" disabled selected>اختر نوع الطلب...</option>
+            <option value="استرجاع">استرجاع</option>
+            <option value="إلغاء اشتراك">إلغاء اشتراك</option>
+            <option value="تعديل طلب">تعديل طلب</option>
+            <option value="تسريع توثيق">تسريع توثيق</option>
+            <option value="إعادة توثيق">إعادة توثيق</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div class="mb-3" id="nt-other-type-field" style="display:none">
+          <label for="nt-request-type-other" class="form-label">وضّح نوع الطلب</label>
+          <input type="text" class="form-control" id="nt-request-type-other" />
+        </div>
+        <div class="mb-3">
+          <label for="nt-request-details" class="form-label">تفاصيل إضافية</label>
+          <textarea class="form-control" id="nt-request-details" rows="3" placeholder="أي تفاصيل تخص الطلب..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-100" id="nt-submit-btn">فتح التكت</button>
+        <div class="text-danger small mt-2" id="nt-error"></div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة: تفاصيل التكت -->
-  <div class="modal-overlay" id="ticket-detail-modal">
-    <div class="modal-box wide">
-      <button type="button" class="modal-close" data-close="ticket-detail-modal">×</button>
-
-      <div class="td-header">
-        <div class="modal-title" id="td-title">تفاصيل التكت</div>
-        <span class="badge" id="td-status-badge"></span>
-        <span class="badge" id="td-sla-badge"></span>
-      </div>
-      <div class="td-age-hint" id="td-age-hint"></div>
-
-      <div class="ticket-detail-grid">
-        <div class="td-info">
-          <div class="ticket-meta">
-            <div class="item">
-              <div class="k">رقم الطلب</div>
-              <div class="v">
-                <span id="td-order"></span>
-                <button type="button" class="copy-btn" id="td-order-copy" title="نسخ رقم الطلب">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                </button>
-              </div>
-            </div>
-            <div class="item"><div class="k">المنصة</div><div class="v" id="td-platform"></div></div>
-            <div class="item"><div class="k">اسم العميل</div><div class="v" id="td-customer"></div></div>
-            <div class="item"><div class="k">قناة التواصل</div><div class="v" id="td-channel"></div></div>
-            <div class="item"><div class="k">نوع الطلب</div><div class="v" id="td-type"></div></div>
-            <div class="item"><div class="k">فتحها</div><div class="v" id="td-createdby"></div></div>
-            <div class="item"><div class="k">تاريخ الفتح</div><div class="v" id="td-createdat"></div></div>
-            <div class="item"><div class="k">آخر تحديث</div><div class="v" id="td-updatedat"></div></div>
-          </div>
-          <div class="field" style="margin-top:12px">
-            <div class="k" style="font-size:12px;color:var(--muted);margin-bottom:4px">تفاصيل إضافية</div>
-            <div id="td-details"></div>
-          </div>
+  <!-- لوحة: تفاصيل التكت -->
+  <div class="offcanvas offcanvas-end offcanvas-wide" tabindex="-1" id="ticket-detail-panel">
+    <div class="offcanvas-header border-bottom align-items-start">
+      <div>
+        <h2 class="offcanvas-title h5 mb-1" id="td-title">تفاصيل التكت</h2>
+        <div>
+          <span class="badge" id="td-status-badge"></span>
+          <span class="badge" id="td-sla-badge"></span>
         </div>
-
-        <div class="td-activity">
-          <div class="modal-section">
-            <div class="modal-subtitle">سجل التحديثات</div>
-            <ul class="timeline" id="td-timeline"></ul>
-          </div>
-
-          <div class="modal-section">
-            <div class="modal-subtitle">إضافة تحديث</div>
-            <form id="update-form">
-              <div class="field">
-                <label for="update-note">ملاحظة</label>
-                <textarea id="update-note" placeholder="وين وصل تنفيذ الطلب..."></textarea>
-              </div>
-              <div class="field">
-                <label for="update-status">تغيير الحالة</label>
-                <select id="update-status">
-                  <option value="">بدون تغيير</option>
-                  <option value="قيد العمل">قيد العمل</option>
-                  <option value="مغلق">مغلق</option>
-                </select>
-              </div>
-              <button type="submit" class="btn" id="update-submit-btn">إضافة التحديث</button>
-              <div class="error-msg" id="update-error"></div>
-            </form>
-          </div>
-        </div>
+        <div class="text-muted small mt-1" id="td-age-hint"></div>
       </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+      <table class="table table-sm table-bordered">
+        <tbody>
+          <tr>
+            <th class="w-25">رقم الطلب</th>
+            <td>
+              <span id="td-order"></span>
+              <button type="button" class="copy-btn" id="td-order-copy" title="نسخ رقم الطلب">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </td>
+          </tr>
+          <tr><th>المنصة</th><td id="td-platform"></td></tr>
+          <tr><th>اسم العميل</th><td id="td-customer"></td></tr>
+          <tr><th>قناة التواصل</th><td id="td-channel"></td></tr>
+          <tr><th>نوع الطلب</th><td id="td-type"></td></tr>
+          <tr><th>فتحها</th><td id="td-createdby"></td></tr>
+          <tr><th>تاريخ الفتح</th><td id="td-createdat"></td></tr>
+          <tr><th>آخر تحديث</th><td id="td-updatedat"></td></tr>
+        </tbody>
+      </table>
+      <div class="mb-3">
+        <div class="text-muted small mb-1">تفاصيل إضافية</div>
+        <div id="td-details" class="border rounded p-2 bg-light small"></div>
+      </div>
+
+      <h3 class="h6 mt-4">سجل التحديثات</h3>
+      <ul class="list-group list-group-flush mb-4" id="td-timeline"></ul>
+
+      <h3 class="h6">إضافة تحديث</h3>
+      <form id="update-form">
+        <div class="mb-3">
+          <label for="update-note" class="form-label">ملاحظة</label>
+          <textarea class="form-control" id="update-note" rows="3" placeholder="وين وصل تنفيذ الطلب..."></textarea>
+        </div>
+        <div class="mb-3">
+          <label for="update-status" class="form-label">تغيير الحالة</label>
+          <select class="form-select" id="update-status">
+            <option value="">بدون تغيير</option>
+            <option value="قيد العمل">قيد العمل</option>
+            <option value="مغلق">مغلق</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary w-100" id="update-submit-btn">إضافة التحديث</button>
+        <div class="text-danger small mt-2" id="update-error"></div>
+      </form>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/supabaseClient.js"></script>
   <script src="js/auth.js"></script>
