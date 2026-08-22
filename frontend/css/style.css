@@ -267,6 +267,26 @@ button.btn:disabled {
   color: var(--primary-dark);
 }
 
+.notice-msg {
+  background: #eef2ff;
+  color: var(--primary-dark);
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 400px) {
   .login-wrap {
     padding: 16px;

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>إنشاء حساب - نظام تذاكر وصيه</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-box">
+      <h1>إنشاء حساب موظف</h1>
+      <form id="register-form">
+        <div class="field">
+          <label for="reg-name">الاسم</label>
+          <input type="text" id="reg-name" required />
+        </div>
+        <div class="field">
+          <label for="reg-email">الإيميل</label>
+          <input type="email" id="reg-email" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="reg-pin">كلمة المرور (6 خانات على الأقل)</label>
+          <input type="password" id="reg-pin" autocomplete="new-password" required minlength="6" />
+        </div>
+        <div class="field">
+          <label for="reg-pin-confirm">تأكيد كلمة المرور</label>
+          <input type="password" id="reg-pin-confirm" autocomplete="new-password" required minlength="6" />
+        </div>
+        <button type="submit" class="btn" id="register-submit-btn" style="width:100%">إنشاء حساب</button>
+        <div class="error-msg" id="register-error"></div>
+        <div class="hint">حسابك بيصير فعّال بعد موافقة الإدارة عليه.</div>
+      </form>
+      <div class="auth-links">
+        <a href="index.html">عندك حساب؟ سجّل دخول</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/register.js"></script>
+</body>
+</html>

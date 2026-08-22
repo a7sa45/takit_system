@@ -10,20 +10,23 @@
   <div class="login-wrap">
     <div class="login-box">
       <h1>نظام تذاكر وصيه</h1>
+      <div class="notice-msg" id="notice-msg" style="display:none"></div>
       <form id="login-form">
         <div class="field">
-          <label for="employee-select">الموظف</label>
-          <select id="employee-select" required>
-            <option value="" disabled selected>اختر اسمك...</option>
-          </select>
+          <label for="email-input">الإيميل</label>
+          <input type="email" id="email-input" autocomplete="username" required />
         </div>
         <div class="field">
-          <label for="pin-input">رمز PIN</label>
-          <input type="password" id="pin-input" autocomplete="off" required />
+          <label for="pin-input">كلمة المرور</label>
+          <input type="password" id="pin-input" autocomplete="current-password" required />
         </div>
         <button type="submit" class="btn" id="login-btn" style="width:100%">دخول</button>
         <div class="error-msg" id="login-error"></div>
       </form>
+      <div class="auth-links">
+        <a href="forgot-password.html">نسيت كلمة المرور؟</a>
+        <a href="register.html">إنشاء حساب جديد</a>
+      </div>
     </div>
   </div>
 
@@ -32,45 +35,39 @@
   <script src="js/supabaseClient.js"></script>
   <script src="js/auth.js"></script>
   <script>
-    const select = document.getElementById("employee-select");
     const form = document.getElementById("login-form");
     const errorEl = document.getElementById("login-error");
     const loginBtn = document.getElementById("login-btn");
-    let employeesByName = {};
+    const noticeEl = document.getElementById("notice-msg");
+
+    const NOTICES = {
+      pending: "حسابك قيد المراجعة من الإدارة حالياً. بتقدر تسجّل دخول بمجرد ما يتم تفعيله.",
+      registered: "تم إنشاء الحساب بنجاح. إذا وصلك إيميل تأكيد اضغط عليه، وحسابك بانتظار موافقة الإدارة.",
+      "reset-sent": "إذا كان الإيميل مسجّل عندنا، بيوصلك رابط استرجاع كلمة المرور خلال دقائق. تفقد صندوق الوارد.",
+      "reset-success": "تم تحديث كلمة المرور بنجاح، سجّل دخول بكلمة المرور الجديدة.",
+    };
+
+    (function showNotice() {
+      const params = new URLSearchParams(window.location.search);
+      const key = params.get("notice");
+      if (key && NOTICES[key]) {
+        noticeEl.textContent = NOTICES[key];
+        noticeEl.style.display = "block";
+      }
+    })();
 
     (async function init() {
-      // لو فيه جلسة صالحة أصلاً، روح مباشرة للوحة التحكم
       const { data } = await supabaseClient.auth.getSession();
       if (data?.session) {
         window.location.href = "dashboard.html";
-        return;
-      }
-
-      try {
-        const employees = await fetchActiveEmployees();
-        employeesByName = Object.fromEntries(employees.map((e) => [e.name, e.email]));
-        for (const emp of employees) {
-          const opt = document.createElement("option");
-          opt.value = emp.name;
-          opt.textContent = emp.name;
-          select.appendChild(opt);
-        }
-      } catch (err) {
-        errorEl.textContent = "تعذر تحميل قائمة الموظفين، تأكد من إعداد الاتصال بـ Supabase.";
       }
     })();
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       errorEl.textContent = "";
-      const name = select.value;
+      const email = document.getElementById("email-input").value.trim();
       const pin = document.getElementById("pin-input").value;
-      const email = employeesByName[name];
-
-      if (!email) {
-        errorEl.textContent = "اختر اسمك من القائمة.";
-        return;
-      }
 
       loginBtn.disabled = true;
       loginBtn.textContent = "جاري الدخول...";

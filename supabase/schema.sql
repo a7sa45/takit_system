@@ -4,12 +4,13 @@
 create extension if not exists pgcrypto;
 
 -- ============ الموظفون ============
--- id يجب أن يطابق id المستخدم في Authentication > Users (تُنشئه أنت يدوياً)
+-- الموظف يسجّل حساب بنفسه (id يطابق حساب Authentication تلقائياً)
+-- active تبقى false لين الأدمن يوافق عليه يدوياً من Table Editor
 create table employees (
   id uuid primary key references auth.users(id) on delete cascade,
   name text not null,
   email text not null unique,
-  active boolean not null default true
+  active boolean not null default false
 );
 
 -- ============ إعدادات عامة ============
@@ -84,30 +85,43 @@ alter table config enable row level security;
 alter table tickets enable row level security;
 alter table ticket_updates enable row level security;
 
--- الموظفون: يظهر الاسم/الإيميل قبل تسجيل الدخول (تعبئة قائمة شاشة الدخول) - لا يوجد أي بيانات حساسة في هذا الجدول
-create policy "employees_select_all" on employees
+-- الموظفون: أي شخص (حتى قبل الدخول) يشوف الموظفين المفعّلين فقط، وكل موظف يشوف صفّه هو حتى لو لسه بانتظار الموافقة
+create policy "employees_select_active_or_self" on employees
   for select to anon, authenticated
-  using (active = true);
+  using (active = true or id = auth.uid());
 
--- الإعدادات: بعد تسجيل الدخول فقط
-create policy "config_select_authenticated" on config
-  for select to authenticated
-  using (true);
-
--- التذاكر: قراءة وإنشاء للموظفين المسجّلين فقط، ولا تعديل مباشر (التعديل فقط عبر ticket_updates)
-create policy "tickets_select_authenticated" on tickets
-  for select to authenticated
-  using (true);
-
-create policy "tickets_insert_authenticated" on tickets
+-- يسمح للموظف يُنشئ صفّه بنفسه أول ما يسجّل دخول لأول مرة، وبحالة "غير مفعّل" دايماً بغض النظر عما يرسله
+create policy "employees_insert_self_pending" on employees
   for insert to authenticated
-  with check (created_by = auth.uid());
+  with check (id = auth.uid() and active = false);
+
+-- دالة مساعدة: هل صاحب الجلسة الحالية موظف تمت الموافقة عليه؟
+create or replace function is_approved_employee()
+returns boolean as $$
+  select exists (
+    select 1 from employees where id = auth.uid() and active = true
+  );
+$$ language sql stable security definer set search_path = public;
+
+-- الإعدادات: للموظفين المفعّلين فقط
+create policy "config_select_approved_employee" on config
+  for select to authenticated
+  using (is_approved_employee());
+
+-- التذاكر: قراءة وإنشاء للموظفين المفعّلين فقط، ولا تعديل مباشر (التعديل فقط عبر ticket_updates)
+create policy "tickets_select_approved_employee" on tickets
+  for select to authenticated
+  using (is_approved_employee());
+
+create policy "tickets_insert_approved_employee" on tickets
+  for insert to authenticated
+  with check (created_by = auth.uid() and is_approved_employee());
 
 -- سجل التحديثات: قراءة وإضافة فقط (سجل ثابت لا يُعدَّل ولا يُحذف)
-create policy "ticket_updates_select_authenticated" on ticket_updates
+create policy "ticket_updates_select_approved_employee" on ticket_updates
   for select to authenticated
-  using (true);
+  using (is_approved_employee());
 
-create policy "ticket_updates_insert_authenticated" on ticket_updates
+create policy "ticket_updates_insert_approved_employee" on ticket_updates
   for insert to authenticated
-  with check (employee_id = auth.uid());
+  with check (employee_id = auth.uid() and is_approved_employee());
