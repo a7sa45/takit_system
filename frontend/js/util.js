@@ -76,6 +76,11 @@ function requestTypeLabel(ticket) {
   return ticket.request_type;
 }
 
+function truncate(str, maxLen) {
+  if (!str) return "-";
+  return str.length > maxLen ? str.slice(0, maxLen) + "…" : str;
+}
+
 function escapeHtml(str) {
   if (str == null) return "";
   return String(str)

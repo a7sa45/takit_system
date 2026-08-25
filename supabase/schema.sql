@@ -38,7 +38,8 @@ create table tickets (
   request_details text,
   status text not null default 'مفتوح' check (status in ('مفتوح', 'قيد العمل', 'مغلق')),
   last_updated_at timestamptz not null default now(),
-  closed_at timestamptz
+  closed_at timestamptz,
+  close_reason text
 );
 
 -- يخدم شاشة "التذاكر المفتوحة" (فلترة بالحالة + ترتيب بالأقدم) بكفاءة حتى مع تراكم آلاف التذاكر
@@ -61,7 +62,7 @@ create table ticket_updates (
 
 create index ticket_updates_ticket_id_idx on ticket_updates (ticket_id);
 
--- عند إضافة تحديث: يحدّث التذكرة نفسها تلقائياً (آخر تحديث + الحالة + وقت الإغلاق)
+-- عند إضافة تحديث: يحدّث التذكرة نفسها تلقائياً (آخر تحديث + الحالة + وقت وسبب الإغلاق)
 create or replace function sync_ticket_on_update()
 returns trigger as $$
 begin
@@ -72,6 +73,11 @@ begin
         when new.new_status = 'مغلق' then new.created_at
         when new.new_status is not null then null
         else closed_at
+      end,
+      close_reason = case
+        when new.new_status = 'مغلق' then new.note
+        when new.new_status is not null then null
+        else close_reason
       end
   where id = new.ticket_id;
   return new;
@@ -120,7 +126,17 @@ create policy "tickets_insert_approved_employee" on tickets
   for insert to authenticated
   with check (created_by = auth.uid() and is_approved_employee());
 
--- سجل التحديثات: قراءة وإضافة فقط (سجل ثابت لا يُعدَّل ولا يُحذف)
+-- تعديل/حذف التكت: يقتصر على الموظف اللي فتح التكت نفسه
+create policy "tickets_update_own" on tickets
+  for update to authenticated
+  using (created_by = auth.uid() and is_approved_employee())
+  with check (created_by = auth.uid());
+
+create policy "tickets_delete_own" on tickets
+  for delete to authenticated
+  using (created_by = auth.uid() and is_approved_employee());
+
+-- سجل التحديثات: قراءة وإضافة فقط (سجل ثابت لا يُعدَّل)
 create policy "ticket_updates_select_approved_employee" on ticket_updates
   for select to authenticated
   using (is_approved_employee());
@@ -128,3 +144,8 @@ create policy "ticket_updates_select_approved_employee" on ticket_updates
 create policy "ticket_updates_insert_approved_employee" on ticket_updates
   for insert to authenticated
   with check (employee_id = auth.uid() and is_approved_employee());
+
+-- يسمح فقط بحذف سجل التحديثات كجزء من حذف تكت يملكه نفس الموظف (cascade)
+create policy "ticket_updates_delete_via_owned_ticket" on ticket_updates
+  for delete to authenticated
+  using (exists (select 1 from tickets t where t.id = ticket_updates.ticket_id and t.created_by = auth.uid()));

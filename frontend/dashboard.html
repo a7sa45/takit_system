@@ -16,6 +16,17 @@
       <button type="button" class="btn btn-primary" id="new-ticket-btn">+ تكت جديد</button>
     </div>
 
+    <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+      <div class="btn-group" role="group" id="status-tabs">
+        <button type="button" class="btn btn-outline-primary active" data-status="open">المفتوحة</button>
+        <button type="button" class="btn btn-outline-primary" data-status="closed">المغلقة</button>
+      </div>
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="only-mine-toggle" />
+        <label class="form-check-label" for="only-mine-toggle">تذاكري فقط</label>
+      </div>
+    </div>
+
     <div class="row g-2 align-items-end mb-3">
       <div class="col-12 col-md-6 col-lg-4">
         <label for="search-input" class="form-label small mb-1">بحث (رقم تكت / رقم طلب / اسم عميل)</label>
@@ -34,17 +45,7 @@
     <div class="card shadow-sm">
       <div class="table-responsive">
         <table class="table table-striped table-hover table-bordered align-middle mb-0" id="tickets-table">
-          <thead class="table-dark">
-            <tr>
-              <th>رقم التكت</th>
-              <th>رقم الطلب</th>
-              <th>المنصة</th>
-              <th>العميل</th>
-              <th>نوع الطلب</th>
-              <th>الحالة</th>
-              <th id="age-col-header">مضى عليها</th>
-            </tr>
-          </thead>
+          <thead class="table-dark" id="table-head"></thead>
           <tbody id="tickets-body"></tbody>
         </table>
       </div>
@@ -134,51 +135,118 @@
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
     </div>
     <div class="offcanvas-body">
-      <table class="table table-sm table-bordered">
-        <tbody>
-          <tr>
-            <th class="w-25">رقم الطلب</th>
-            <td>
-              <span id="td-order"></span>
-              <button type="button" class="copy-btn" id="td-order-copy" title="نسخ رقم الطلب">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              </button>
-            </td>
-          </tr>
-          <tr><th>المنصة</th><td id="td-platform"></td></tr>
-          <tr><th>اسم العميل</th><td id="td-customer"></td></tr>
-          <tr><th>قناة التواصل</th><td id="td-channel"></td></tr>
-          <tr><th>نوع الطلب</th><td id="td-type"></td></tr>
-          <tr><th>فتحها</th><td id="td-createdby"></td></tr>
-          <tr><th>تاريخ الفتح</th><td id="td-createdat"></td></tr>
-          <tr><th>آخر تحديث</th><td id="td-updatedat"></td></tr>
-        </tbody>
-      </table>
-      <div class="mb-3">
-        <div class="text-muted small mb-1">تفاصيل إضافية</div>
-        <div id="td-details" class="border rounded p-2 bg-light small"></div>
+      <div class="gap-2 mb-3 d-none" id="td-owner-actions">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="td-edit-btn">تعديل التكت</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="td-delete-btn">حذف التكت</button>
+      </div>
+
+      <div id="td-view-mode">
+        <table class="table table-sm table-bordered">
+          <tbody>
+            <tr>
+              <th class="w-25">رقم الطلب</th>
+              <td>
+                <span id="td-order"></span>
+                <button type="button" class="copy-btn" id="td-order-copy" title="نسخ رقم الطلب">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr><th>المنصة</th><td id="td-platform"></td></tr>
+            <tr><th>اسم العميل</th><td id="td-customer"></td></tr>
+            <tr><th>قناة التواصل</th><td id="td-channel"></td></tr>
+            <tr><th>نوع الطلب</th><td id="td-type"></td></tr>
+            <tr><th>فتحها</th><td id="td-createdby"></td></tr>
+            <tr><th>تاريخ الفتح</th><td id="td-createdat"></td></tr>
+            <tr><th>آخر تحديث</th><td id="td-updatedat"></td></tr>
+          </tbody>
+        </table>
+        <div class="mb-3">
+          <div class="text-muted small mb-1">تفاصيل إضافية</div>
+          <div id="td-details" class="border rounded p-2 bg-light small"></div>
+        </div>
+        <div class="mb-3" id="td-close-reason-wrap" style="display:none">
+          <div class="text-muted small mb-1">سبب الإغلاق</div>
+          <div id="td-close-reason" class="border rounded p-2 bg-danger-subtle small"></div>
+        </div>
+      </div>
+
+      <div id="td-edit-mode" style="display:none">
+        <form id="edit-ticket-form">
+          <div class="mb-3">
+            <label for="et-order-number" class="form-label">رقم الطلب</label>
+            <input type="text" class="form-control" id="et-order-number" required />
+          </div>
+          <div class="mb-3">
+            <label for="et-platform" class="form-label">المنصة</label>
+            <select class="form-select" id="et-platform" required>
+              <option value="سلة">سلة</option>
+              <option value="Shopify">Shopify</option>
+              <option value="Stripe">Stripe</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="et-customer-name" class="form-label">اسم العميل</label>
+            <input type="text" class="form-control" id="et-customer-name" required />
+          </div>
+          <div class="mb-3">
+            <label for="et-contact-channel" class="form-label">وصلت الشكوى عن طريق</label>
+            <select class="form-select" id="et-contact-channel" required>
+              <option value="واتساب">واتساب</option>
+              <option value="اتصال">اتصال</option>
+              <option value="سوشيال ميديا">سوشيال ميديا</option>
+              <option value="داخلياً">داخلياً</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="et-request-type" class="form-label">نوع الطلب</label>
+            <select class="form-select" id="et-request-type" required>
+              <option value="استرجاع">استرجاع</option>
+              <option value="إلغاء اشتراك">إلغاء اشتراك</option>
+              <option value="تعديل طلب">تعديل طلب</option>
+              <option value="تسريع توثيق">تسريع توثيق</option>
+              <option value="إعادة توثيق">إعادة توثيق</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div class="mb-3" id="et-other-type-field" style="display:none">
+            <label for="et-request-type-other" class="form-label">وضّح نوع الطلب</label>
+            <input type="text" class="form-control" id="et-request-type-other" />
+          </div>
+          <div class="mb-3">
+            <label for="et-request-details" class="form-label">تفاصيل إضافية</label>
+            <textarea class="form-control" id="et-request-details" rows="3"></textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill" id="et-submit-btn">حفظ التعديلات</button>
+            <button type="button" class="btn btn-outline-secondary" id="et-cancel-btn">إلغاء</button>
+          </div>
+          <div class="text-danger small mt-2" id="et-error"></div>
+        </form>
       </div>
 
       <h3 class="h6 mt-4">سجل التحديثات</h3>
       <ul class="list-group list-group-flush mb-4" id="td-timeline"></ul>
 
-      <h3 class="h6">إضافة تحديث</h3>
-      <form id="update-form">
-        <div class="mb-3">
-          <label for="update-note" class="form-label">ملاحظة</label>
-          <textarea class="form-control" id="update-note" rows="3" placeholder="وين وصل تنفيذ الطلب..."></textarea>
-        </div>
-        <div class="mb-3">
-          <label for="update-status" class="form-label">تغيير الحالة</label>
-          <select class="form-select" id="update-status">
-            <option value="">بدون تغيير</option>
-            <option value="قيد العمل">قيد العمل</option>
-            <option value="مغلق">مغلق</option>
-          </select>
-        </div>
-        <button type="submit" class="btn btn-primary w-100" id="update-submit-btn">إضافة التحديث</button>
-        <div class="text-danger small mt-2" id="update-error"></div>
-      </form>
+      <div id="td-update-form-wrap">
+        <h3 class="h6">إضافة تحديث</h3>
+        <form id="update-form">
+          <div class="mb-3">
+            <label for="update-note" class="form-label" id="update-note-label">ملاحظة</label>
+            <textarea class="form-control" id="update-note" rows="3" placeholder="وين وصل تنفيذ الطلب..."></textarea>
+          </div>
+          <div class="mb-3">
+            <label for="update-status" class="form-label">تغيير الحالة</label>
+            <select class="form-select" id="update-status">
+              <option value="">بدون تغيير</option>
+              <option value="قيد العمل">قيد العمل</option>
+              <option value="مغلق">مغلق</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary w-100" id="update-submit-btn">إضافة التحديث</button>
+          <div class="text-danger small mt-2" id="update-error"></div>
+        </form>
+      </div>
     </div>
   </div>
 

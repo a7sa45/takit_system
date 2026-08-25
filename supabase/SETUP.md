@@ -45,6 +45,8 @@
 
 بعدها شغّل هذا الملف مرة واحدة أيضاً — فهارس إضافية تخلي لوحة التحكم والتصدير سريعين حتى مع تراكم مئات/آلاف التذاكر: [migrations/0003_scale_indexes.sql](migrations/0003_scale_indexes.sql)
 
+وأخيراً شغّل هذا الملف — يضيف سبب الإغلاق التلقائي وصلاحية تعديل/حذف التكت لمنشئه فقط: [migrations/0004_ticket_ownership_and_close_reason.sql](migrations/0004_ticket_ownership_and_close_reason.sql)
+
 ## 7. الحصول على بيانات الربط مع الفرونت اند
 من **Project Settings → API**:
 - **Project URL** (مثل `https://xxxxx.supabase.co`)
