@@ -32,7 +32,7 @@ create table tickets (
   order_number text not null,
   platform text not null check (platform in ('سلة', 'Shopify', 'Stripe')),
   customer_name text not null,
-  contact_channel text not null check (contact_channel in ('واتساب', 'اتصال', 'سوشيال ميديا', 'داخلياً')),
+  contact_channel text not null check (contact_channel in ('واتساب', 'اتصال', 'سوشيال ميديا', 'إيميل', 'داخلياً')),
   request_type text not null check (request_type in ('استرجاع', 'إلغاء اشتراك', 'تعديل طلب', 'تسريع توثيق', 'إعادة توثيق', 'أخرى')),
   request_type_other text,
   request_details text,
