@@ -419,6 +419,18 @@
       }
     };
 
+    document.getElementById("td-whatsapp-btn").onclick = () => {
+      const link = `${window.location.origin}/dashboard.html?ticket=${ticket.id}`;
+      const lines = [
+        `🎫 تكت #${formatTicketNumber(ticket.ticket_number)}`,
+        `رقم الطلب: ${ticket.order_number} (${ticket.platform})`,
+        `العميل: ${ticket.customer_name}`,
+        `نوع الطلب: ${requestTypeLabel(ticket)}`,
+        `الرابط: ${link}`,
+      ];
+      window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+    };
+
     const list = document.getElementById("td-timeline");
     const hist = history || [];
     if (hist.length === 0) {
@@ -583,4 +595,8 @@
   await loadInitialData();
   renderTableHead();
   await Promise.all([loadTicketsList(), loadStats()]);
+
+  // فتح تكت مباشرة لو وصل رابط فيه ?ticket=<id> (من زر مشاركة واتساب)
+  const deepLinkTicketId = new URLSearchParams(window.location.search).get("ticket");
+  if (deepLinkTicketId) openTicketDetail(deepLinkTicketId);
 })();
