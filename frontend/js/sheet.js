@@ -223,5 +223,10 @@ const DistributorSheet = (function () {
     return "أخرى";
   }
 
-  return { ready, load, lookup, lookupCached, statusBadge, daysSince, parseDate, sourceOf, WINDOW_ROWS };
+  // رابط فتح الملف (بعد ready())
+  function sheetUrl() {
+    return sheetId ? `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit` : "#";
+  }
+
+  return { ready, sheetUrl, load, lookup, lookupCached, statusBadge, daysSince, parseDate, sourceOf, WINDOW_ROWS };
 })();

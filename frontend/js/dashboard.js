@@ -374,11 +374,46 @@
   });
 
   let distributorReq = 0;
+  let currentHistory = [];
+  const DIST_NOTE_PREFIX = "[ملف الموزع]";
+
+  // آخر حالة موزع مسجّلة بسجل التكت (السجل مرتب من الأحدث للأقدم)
+  function lastRecordedDistributorStatus() {
+    for (const h of currentHistory) {
+      if (h.note && h.note.startsWith(DIST_NOTE_PREFIX)) {
+        const m = h.note.match(/الحالة:\s*(.+?)(?:\s*\(|$)/);
+        const arrow = h.note.match(/←\s*(.+?)(?:\s*\(|$)/);
+        return ((arrow && arrow[1]) || (m && m[1]) || "").trim();
+      }
+    }
+    return null;
+  }
+
+  // يسجّل في سجل التكت أول حالة للموزع، وأي تغيّر بعدها (فقط للتذاكر المفتوحة)
+  async function logDistributorStatus(ticket, row, reqId) {
+    if (ticket.status === "مغلق" || !row.status) return;
+    const last = lastRecordedDistributorStatus();
+    if (last === row.status) return;
+    const note = last
+      ? `${DIST_NOTE_PREFIX} تغيّرت حالة الطلب عند الموزع: ${last} ← ${row.status}`
+      : `${DIST_NOTE_PREFIX} الحالة: ${row.status}`;
+    if (reqId !== distributorReq) return;
+    const { data, error } = await supabaseClient
+      .from("ticket_updates")
+      .insert({ ticket_id: ticket.id, employee_id: employee.id, note })
+      .select()
+      .single();
+    if (error || !data || reqId !== distributorReq) return;
+    currentHistory = [data, ...currentHistory];
+    renderTimeline();
+    document.getElementById("td-updatedat").textContent = formatDateTime(data.created_at);
+  }
 
   // حالة الطلب عند الموزع (قراءة من الملف، بدون أي تعديل عليه)
-  async function showDistributorStatus(orderNumber) {
+  async function showDistributorStatus(ticket) {
     const wrap = document.getElementById("td-distributor-wrap");
     const box = document.getElementById("td-distributor");
+    const link = document.getElementById("td-distributor-link");
     const reqId = ++distributorReq;
     try {
       if (!(await DistributorSheet.ready())) {
@@ -386,8 +421,9 @@
         return;
       }
       wrap.style.display = "block";
+      link.href = DistributorSheet.sheetUrl();
       box.innerHTML = '<span class="text-muted">جاري الفحص...</span>';
-      const r = await DistributorSheet.lookup(orderNumber);
+      const r = await DistributorSheet.lookup(ticket.order_number);
       if (reqId !== distributorReq) return; // فتح الموظف تكت ثاني بالأثناء
       if (!r) {
         box.innerHTML = '<span class="text-muted">هذا الطلب غير موجود في ملف الموزع.</span>';
@@ -398,6 +434,7 @@
         <div>${DistributorSheet.statusBadge(r.status)}
           <span class="text-muted ms-2">تاريخ الإسناد: ${escapeHtml(d)} · عدد المصاحف: ${escapeHtml(r.qty || "-")}</span></div>
         ${r.notes ? `<div class="mt-1">ملاحظات الموزع: ${escapeHtml(r.notes)}</div>` : ""}`;
+      await logDistributorStatus(ticket, r, reqId);
     } catch (_) {
       if (reqId === distributorReq) box.innerHTML = '<span class="text-muted">تعذر قراءة ملف الموزع.</span>';
     }
@@ -455,7 +492,6 @@
     document.getElementById("td-createdat").textContent = formatDateTime(ticket.created_at);
     document.getElementById("td-updatedat").textContent = formatDateTime(ticket.last_updated_at);
     document.getElementById("td-details").textContent = ticket.request_details || "-";
-    showDistributorStatus(ticket.order_number);
 
     const closeReasonWrap = document.getElementById("td-close-reason-wrap");
     if (ticket.status === "مغلق" && ticket.close_reason) {
@@ -488,29 +524,36 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
     };
 
+    currentHistory = history || [];
+    renderTimeline();
+    showDistributorStatus(ticket);
+  }
+
+  function renderTimeline() {
     const list = document.getElementById("td-timeline");
-    const hist = history || [];
+    const hist = currentHistory;
     if (hist.length === 0) {
       list.innerHTML = `<li class="list-group-item text-muted small">لا يوجد تحديثات بعد.</li>`;
-    } else {
-      list.innerHTML = hist
-        .map((h) => {
-          const statusLine = h.new_status
-            ? `<div class="mt-1">تغيير الحالة: <span class="badge ${statusBadgeClass(h.new_status)}">${h.new_status}</span></div>`
-            : "";
-          return `
-            <li class="list-group-item">
-              <div class="d-flex justify-content-between small text-muted">
-                <span class="fw-bold text-dark">${employeeName(h.employee_id)}</span>
-                <span>${formatDateTime(h.created_at)}</span>
-              </div>
-              ${h.note ? `<div class="mt-1">${escapeHtml(h.note)}</div>` : ""}
-              ${statusLine}
-            </li>
-          `;
-        })
-        .join("");
+      return;
     }
+    list.innerHTML = hist
+      .map((h) => {
+        const statusLine = h.new_status
+          ? `<div class="mt-1">تغيير الحالة: <span class="badge ${statusBadgeClass(h.new_status)}">${h.new_status}</span></div>`
+          : "";
+        const isDist = h.note && h.note.startsWith(DIST_NOTE_PREFIX);
+        return `
+          <li class="list-group-item ${isDist ? "bg-info-subtle" : ""}">
+            <div class="d-flex justify-content-between small text-muted">
+              <span class="fw-bold text-dark">${isDist ? "ملف الموزع (سُجّل عند فتح " + escapeHtml(employeeName(h.employee_id)) + " للتكت)" : employeeName(h.employee_id)}</span>
+              <span>${formatDateTime(h.created_at)}</span>
+            </div>
+            ${h.note ? `<div class="mt-1">${escapeHtml(h.note)}</div>` : ""}
+            ${statusLine}
+          </li>
+        `;
+      })
+      .join("");
   }
 
   updateForm.addEventListener("submit", async (e) => {
