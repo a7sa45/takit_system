@@ -17,6 +17,8 @@ create table employees (
 create table config (
   id int primary key default 1,
   sla_hours integer not null default 24,
+  -- رقم ملف الموزع (Google Sheet) للقراءة فقط، يُعبَّأ يدوياً: update config set distributor_sheet_id = '...' where id = 1;
+  distributor_sheet_id text,
   constraint config_single_row check (id = 1)
 );
 insert into config (id, sla_hours) values (1, 24);

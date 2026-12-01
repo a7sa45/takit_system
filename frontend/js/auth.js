@@ -2,6 +2,7 @@
 
 const NAV_LINKS = [
   { href: "dashboard.html", label: "الرئيسية", key: "dashboard" },
+  { href: "distributor.html", label: "متابعة الموزع", key: "distributor" },
   { href: "export.html", label: "تصدير Excel", key: "export" },
 ];
 

@@ -89,11 +89,11 @@
   // ===== رأس الجدول (يتغيّر حسب التبويب/البحث) =====
   function renderTableHead() {
     if (searchMode) {
-      tableHead.innerHTML = `<tr><th>رقم التكت</th><th>رقم الطلب</th><th>المنصة</th><th>العميل</th><th>نوع الطلب</th><th>الحالة</th><th>تاريخ الفتح</th></tr>`;
+      tableHead.innerHTML = `<tr><th>رقم التكت</th><th>رقم الطلب</th><th>المنصة</th><th>العميل</th><th>نوع الطلب</th><th>الحالة</th><th>تاريخ الفتح</th><th>الموزع</th></tr>`;
     } else if (currentTab === "closed") {
       tableHead.innerHTML = `<tr><th>رقم التكت</th><th>رقم الطلب</th><th>العميل</th><th>نوع الطلب</th><th>تاريخ الإغلاق</th><th>سبب الإغلاق</th></tr>`;
     } else {
-      tableHead.innerHTML = `<tr><th>رقم التكت</th><th>رقم الطلب</th><th>المنصة</th><th>العميل</th><th>نوع الطلب</th><th>الحالة</th><th>مضى عليها</th></tr>`;
+      tableHead.innerHTML = `<tr><th>رقم التكت</th><th>رقم الطلب</th><th>المنصة</th><th>العميل</th><th>نوع الطلب</th><th>الحالة</th><th>مضى عليها</th><th>الموزع</th></tr>`;
     }
   }
 
@@ -125,8 +125,32 @@
         <td>${escapeHtml(requestTypeLabel(t))}</td>
         <td><span class="badge ${statusBadgeClass(t.status)}">${t.status}</span></td>
         <td>${ageCell}</td>
+        <td class="dist-cell" data-order="${escapeHtml(t.order_number)}"><span class="text-muted">…</span></td>
       </tr>
     `;
+  }
+
+  // يعبّي عمود "الموزع" من ملف الموزع (قراءة فقط) بعد ما تظهر القائمة
+  async function fillDistributorCells() {
+    if (!searchMode && currentTab === "closed") return;
+    const cells = [...tbody.querySelectorAll(".dist-cell:not([data-done])")];
+    if (!cells.length) return;
+    const setAll = (html) =>
+      cells.forEach((c) => {
+        c.innerHTML = html;
+        c.dataset.done = "1";
+      });
+    try {
+      if (!(await DistributorSheet.ready())) return setAll("-");
+      await DistributorSheet.load();
+      cells.forEach((c) => {
+        const r = DistributorSheet.lookupCached(c.dataset.order);
+        c.innerHTML = r ? DistributorSheet.statusBadge(r.status) : '<span class="text-muted">-</span>';
+        c.dataset.done = "1";
+      });
+    } catch (_) {
+      setAll('<span class="text-muted">-</span>');
+    }
   }
 
   function showEmptyIfNeeded(hasAnyRows) {
@@ -183,6 +207,7 @@
 
     showEmptyIfNeeded(tbody.children.length > 0);
     loadMoreWrap.style.display = exhausted ? "none" : "block";
+    fillDistributorCells();
   }
 
   loadMoreBtn.addEventListener("click", () => loadTicketsList({ reset: false }));
@@ -238,6 +263,7 @@
 
     tbody.innerHTML = tickets.map(ticketRowHtml).join("");
     showEmptyIfNeeded(tickets.length > 0);
+    fillDistributorCells();
   }
 
   searchInput.addEventListener("input", () => {
@@ -347,6 +373,36 @@
     }
   });
 
+  let distributorReq = 0;
+
+  // حالة الطلب عند الموزع (قراءة من الملف، بدون أي تعديل عليه)
+  async function showDistributorStatus(orderNumber) {
+    const wrap = document.getElementById("td-distributor-wrap");
+    const box = document.getElementById("td-distributor");
+    const reqId = ++distributorReq;
+    try {
+      if (!(await DistributorSheet.ready())) {
+        wrap.style.display = "none";
+        return;
+      }
+      wrap.style.display = "block";
+      box.innerHTML = '<span class="text-muted">جاري الفحص...</span>';
+      const r = await DistributorSheet.lookup(orderNumber);
+      if (reqId !== distributorReq) return; // فتح الموظف تكت ثاني بالأثناء
+      if (!r) {
+        box.innerHTML = '<span class="text-muted">هذا الطلب غير موجود في ملف الموزع.</span>';
+        return;
+      }
+      const d = r.assignDate && /^\d{4}-\d{2}-\d{2}/.test(r.assignDate) ? r.assignDate.slice(0, 10) : r.assignDate || "-";
+      box.innerHTML = `
+        <div>${DistributorSheet.statusBadge(r.status)}
+          <span class="text-muted ms-2">تاريخ الإسناد: ${escapeHtml(d)} · عدد المصاحف: ${escapeHtml(r.qty || "-")}</span></div>
+        ${r.notes ? `<div class="mt-1">ملاحظات الموزع: ${escapeHtml(r.notes)}</div>` : ""}`;
+    } catch (_) {
+      if (reqId === distributorReq) box.innerHTML = '<span class="text-muted">تعذر قراءة ملف الموزع.</span>';
+    }
+  }
+
   async function openTicketDetail(ticketId) {
     document.getElementById("update-error").textContent = "";
     updateForm.reset();
@@ -399,6 +455,7 @@
     document.getElementById("td-createdat").textContent = formatDateTime(ticket.created_at);
     document.getElementById("td-updatedat").textContent = formatDateTime(ticket.last_updated_at);
     document.getElementById("td-details").textContent = ticket.request_details || "-";
+    showDistributorStatus(ticket.order_number);
 
     const closeReasonWrap = document.getElementById("td-close-reason-wrap");
     if (ticket.status === "مغلق" && ticket.close_reason) {
